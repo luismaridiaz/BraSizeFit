@@ -1,0 +1,1879 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#FF69B4">
+<title>Smart Bra Fit v2</title>
+<link rel="manifest" href="data:application/manifest+json,{
+  \"name\":\"Smart Bra Fit\",\"short_name\":\"BraFit\",\"start_url\":\".\",
+  \"display\":\"standalone\",\"theme_color\":\"#FF69B4\",\"background_color\":\"#FFFFFF\",
+  \"icons\":[{\"src\":\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='45' fill='%23FF69B4'/%3E%3Ctext x='50' y='67' text-anchor='middle' fill='white' font-size='40'%3E%F0%9F%91%99%3C/text%3E%3C/svg%3E\",\"sizes\":\"any\",\"type\":\"image/svg+xml\"}]}">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',sans-serif;background:linear-gradient(135deg,#FFF0F5 0%,#FFE4E9 100%);min-height:100vh;padding:20px}
+.container{max-width:640px;margin:0 auto}
+.card{background:white;border-radius:32px;padding:24px;margin-bottom:20px;box-shadow:0 8px 32px rgba(255,105,180,.13);animation:fadeUp .3s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+/* STEP 0 – País selector por región */
+.region-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.region-tab{background:#FFF0F5;border:2px solid #FFE4E9;border-radius:20px;padding:10px 8px;text-align:center;cursor:pointer;transition:all .2s;font-family:inherit}
+.region-tab:hover{border-color:#FFB6C1}
+.region-tab.active{background:#FF69B4;color:white;border-color:#FF69B4;box-shadow:0 3px 12px rgba(255,105,180,.3)}
+.region-tab .r-icon{font-size:20px;display:block;margin-bottom:3px}
+.region-tab .r-name{font-size:10px;font-weight:700;line-height:1.2}
+.region-paises{display:none;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:12px;animation:fadeUp .2s ease}
+.region-paises.open{display:grid}
+.pais-tile{background:#FFF0F5;border:2px solid #FFE4E9;border-radius:16px;padding:9px 4px;text-align:center;cursor:pointer;transition:all .18s}
+.pais-tile:hover{border-color:#FFB6C1;transform:scale(1.04)}
+.pais-tile.sel{background:#FF1493;border-color:#FF1493;color:white;transform:scale(1.06);box-shadow:0 3px 12px rgba(255,20,147,.28)}
+.pais-tile .flag{font-size:20px}
+.pais-tile .pnombre{font-size:9px;font-weight:700;margin-top:3px;line-height:1.2;color:inherit}
+.nota-pais{background:#FFF8E1;border-radius:14px;padding:8px 14px;font-size:12px;color:#B8860B;margin-bottom:14px}
+
+/* Progreso */
+.progress{display:flex;align-items:center;gap:6px;margin-bottom:22px}
+.step{width:30px;height:30px;border-radius:50%;background:#FFE4E9;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;color:#FFB6C1;flex-shrink:0;transition:all .3s}
+.step.active{background:#FF69B4;color:white;box-shadow:0 0 0 4px rgba(255,105,180,.2)}
+.step.done{background:#4CAF50;color:white}
+.step-line{flex:1;height:3px;background:#FFE4E9;border-radius:3px;transition:background .4s}
+.step-line.done{background:#4CAF50}
+
+/* Inputs */
+.input-group{margin-bottom:18px}
+label{display:block;font-weight:700;margin-bottom:8px;color:#333}
+input[type=number]{width:100%;padding:14px 16px;border:2px solid #FFE4E9;border-radius:24px;font-size:16px;font-family:inherit;transition:border .2s;outline:none}
+input[type=number]:focus{border-color:#FF69B4}
+.warning{color:#e53935;font-size:12px;margin-top:5px;display:none}
+.ok-hint{color:#43A047;font-size:12px;margin-top:5px;display:none}
+
+/* Botones */
+.btn{display:block;width:100%;border:none;border-radius:40px;padding:14px 28px;font-size:15px;font-weight:700;cursor:pointer;transition:all .2s;font-family:inherit}
+.btn-primary{background:linear-gradient(135deg,#FF69B4,#FF1493);color:white;box-shadow:0 4px 16px rgba(255,105,180,.35)}
+.btn-primary:disabled{background:#FFB6C1;box-shadow:none;cursor:default}
+.btn-secondary{background:#FFF0F5;color:#FF69B4;border:2px solid #FFE4E9}
+.btn-row{display:flex;gap:10px;margin-top:6px}
+.btn-row .btn-secondary{flex-shrink:0}
+.btn-row .btn-primary{flex:1}
+
+/* Unit toggle */
+.unit-toggle{display:flex;gap:8px;justify-content:flex-end;margin-bottom:14px}
+.unit-btn{background:#FFE4E9;border:none;border-radius:30px;padding:6px 16px;font-size:12px;cursor:pointer;font-family:inherit;transition:all .2s}
+.unit-btn.active{background:#FF69B4;color:white}
+
+/* SVG ilustración */
+.svg-box{text-align:center;margin:8px 0}
+#s1,#s2{overflow-y:auto;max-height:calc(100vh - 60px)}
+
+/* SVG diagrama pregunta */
+.q-svg{text-align:center;margin:0 0 16px 0;background:#FFF8FB;border-radius:18px;padding:10px 0}
+.q-svg svg{display:block;margin:0 auto}
+/* Forma */
+.q-title{font-weight:800;font-size:17px;margin-bottom:18px;color:#FF1493}
+.subprogress{display:flex;gap:5px;margin-bottom:18px}
+.subprogress-bar{flex:1;height:4px;border-radius:4px;background:#FFE4E9;transition:background .3s}
+.subprogress-bar.active{background:#FF69B4}
+.options{display:flex;gap:10px;flex-wrap:wrap}
+.opt{flex:1;min-width:80px;background:#FFF0F5;border:2px solid #FFE4E9;border-radius:22px;padding:16px 8px;text-align:center;cursor:pointer;transition:all .18s}
+.opt:hover{border-color:#FFB6C1}
+.opt.sel{background:#FF1493;border-color:#FF1493;color:white;transform:scale(1.04);box-shadow:0 4px 16px rgba(255,20,147,.25)}
+.opt .emoji{font-size:28px;display:block;margin-bottom:6px}
+.opt .label{font-size:11px;font-weight:700;line-height:1.2}
+
+/* Resultado */
+.result-hero{background:linear-gradient(135deg,#FF69B4,#FF1493);color:white;border-radius:28px;padding:24px;text-align:center;margin-bottom:16px}
+.result-hero .sub{font-size:12px;opacity:.85;margin-bottom:4px}
+.talla-grande{font-size:54px;font-weight:900;letter-spacing:5px;margin:10px 0;text-shadow:0 2px 12px rgba(0,0,0,.12)}
+.eq-box{background:rgba(255,255,255,.16);border-radius:20px;padding:14px 16px;margin-top:14px;font-size:13px;text-align:left;max-height:260px;overflow-y:auto}
+.eq-row{display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.1)}
+.eq-talla{font-family:monospace;font-weight:800;font-size:15px;background:rgba(255,255,255,.18);border-radius:8px;padding:1px 7px}
+.eq-talla.hl{background:rgba(255,255,255,.35)}
+
+.sister-box{background:#FFF0F5;border-radius:18px;padding:14px;margin-bottom:12px}
+.sister-row{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:13px}
+.sister-chip{background:#FF69B4;color:white;border:none;border-radius:20px;padding:4px 12px;font-size:11px;cursor:pointer;font-family:inherit}
+
+.recom-box{background:#FFF0F5;border-left:4px solid #FF69B4;padding:16px;border-radius:16px;margin-bottom:12px;font-size:14px;line-height:1.6}
+.tips-box{background:#FFF8E1;border-left:4px solid #FFC107;padding:16px;border-radius:16px;margin-bottom:12px;font-size:13px;line-height:1.7}
+.asym-box{background:#FFF3E0;border-left:4px solid #FF9800;padding:14px;border-radius:16px;margin-bottom:12px;font-size:13px}
+.disclaimer-box{background:linear-gradient(135deg,#FFF0F5,#FFE4EF);border:2px solid #FFB6C1;border-radius:20px;padding:16px 18px;margin-bottom:14px;font-size:13px;line-height:1.6;color:#555}
+.disclaimer-box .disc-title{font-weight:800;color:#FF1493;font-size:14px;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.disclaimer-box .disc-body{margin:0}
+.disclaimer-hero{background:rgba(255,255,255,.18);border-radius:14px;padding:10px 14px;margin-top:14px;font-size:12px;line-height:1.5;border:1px solid rgba(255,255,255,.3)}
+
+.accordion{background:#FFF0F5;border-radius:16px;padding:14px;margin-bottom:12px;cursor:pointer}
+.accordion-title{font-weight:700;font-size:13px;display:flex;justify-content:space-between;align-items:center;color:#FF1493}
+.accordion-body{display:none;font-size:12px;color:#666;margin-top:10px;line-height:1.6}
+.accordion.open .accordion-body{display:block}
+.accordion .arrow{transition:transform .3s}
+.accordion.open .arrow{transform:rotate(180deg)}
+
+.feedback{display:flex;gap:12px;margin-top:14px;justify-content:center}
+.feedback-btn{background:white;border:2px solid #FFB6C1;border-radius:40px;padding:8px 20px;cursor:pointer;font-size:13px;font-family:inherit;transition:all .2s}
+.feedback-btn:hover{background:#FF69B4;color:white;border-color:#FF69B4}
+
+.perfil-bar{background:#E8F5E9;border-radius:16px;padding:10px 14px;margin-bottom:14px;font-size:12px;color:#388E3C;display:none}
+.perfil-bar button{background:none;border:none;color:#FF69B4;cursor:pointer;font-size:12px;font-family:inherit;text-decoration:underline}
+
+/* Silueta dinámica en resultado */
+.silueta-box{background:#FFF8FB;border-radius:20px;padding:14px 8px 8px;margin-bottom:14px;text-align:center}
+.silueta-box svg{height:180px;width:auto;max-width:240px;display:inline-block}
+.silueta-disc{font-size:10.5px;color:#ccc;margin-top:4px;font-style:italic}
+
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:rgba(40,40,40,.92);color:white;padding:10px 24px;border-radius:40px;font-size:13px;z-index:999;opacity:0;pointer-events:none;transition:opacity .3s;white-space:nowrap;backdrop-filter:blur(8px)}
+.toast.show{opacity:1}
+
+/* Header app */
+.app-header{text-align:center;margin-bottom:20px}
+.app-logo{font-size:42px}
+.app-name{font-size:22px;font-weight:900;color:#FF1493;letter-spacing:-.5px}
+.app-sub{font-size:12px;color:#bbb;margin-top:3px}
+
+.section-label{font-size:11px;font-weight:700;color:#FF69B4;text-transform:uppercase;letter-spacing:1px;margin-bottom:10px}
+
+@media(max-width:500px){
+  .talla-grande{font-size:42px}
+  .region-tabs{grid-template-columns:1fr 1fr}
+  .region-paises{grid-template-columns:repeat(3,1fr)}
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="perfil-bar" id="perfilBar"></div>
+
+  <!-- ═══ STEP 0: PAÍS ═══════════════════════════════════════ -->
+  <div class="card" id="s0">
+    <div class="app-header">
+      <div class="app-logo">👙</div>
+      <div class="app-name">Smart Bra Fit <span style="font-size:14px;color:#FFB6C1">v2</span></div>
+      <div class="app-sub" id="appSub">Calculadora de tallas · 16 países</div>
+    </div>
+    <div class="section-label" id="s0label">Paso 1 de 4 · Elige tu país</div>
+    <div id="regionSelector"></div>
+    <div id="notaPais" class="nota-pais" style="display:none"></div>
+    <button class="btn btn-primary" id="s0btn" disabled>Selecciona un país para continuar</button>
+  </div>
+
+  <!-- ═══ STEP 1: TORSO ══════════════════════════════════════ -->
+  <div class="card" id="s1" style="display:none">
+    <div class="progress">
+      <div class="step active" id="p1">1</div><div class="step-line" id="l1"></div>
+      <div class="step" id="p2">2</div><div class="step-line" id="l2"></div>
+      <div class="step" id="p3">3</div>
+    </div>
+    <h2 id="s1title" style="font-size:18px;font-weight:800;color:#FF1493;margin-bottom:4px">📏 Contorno del torso</h2>
+    <p id="s1desc" style="color:#aaa;font-size:13px;margin-bottom:10px;line-height:1.4">Mide justo DEBAJO del pecho · Cinta horizontal y ajustada · Sin comprimir</p>
+    <div class="unit-toggle">
+      <button class="unit-btn active" data-unit="cm">📐 cm</button>
+      <button class="unit-btn" data-unit="in">📏 in</button>
+    </div>
+    <div class="svg-box">
+      <!-- ══ S1: Vista cruzada (superior) + perfil lateral ══
+           Izquierda: sección transversal del torso a nivel submamario
+           Derecha:   silueta femenina lateral con línea S1 destacada
+           Curva Bézier lateral: ápex bust (78,45), submamario (60,64),
+           cintura (48,92). Ctrl superior (14,3) → polo sup convexo. -->
+      <svg width="100%" viewBox="0 0 300 105" xmlns="http://www.w3.org/2000/svg">
+
+        <!-- ─ PANEL IZQUIERDO: sección transversal nivel submamario ─ -->
+        <!-- Contorno ovalado del torso (vista desde arriba) -->
+        <ellipse cx="72" cy="44" rx="44" ry="30"
+                 fill="#FFF8FB" stroke="#FFD0E0" stroke-width="2" stroke-dasharray="7,4"/>
+        <!-- Cinta métrica atravesando el torso (nivel S1) -->
+        <line x1="28" y1="44" x2="116" y2="44"
+              stroke="#FF69B4" stroke-width="2.5" stroke-linecap="round"/>
+        <circle cx="28" cy="44" r="4" fill="#FF69B4"/>
+        <circle cx="116" cy="44" r="4" fill="#FF69B4"/>
+        <!-- Leyenda panel izquierdo -->
+        <text x="72" y="88" text-anchor="middle" font-size="9" fill="#ccc"
+              font-family="system-ui">↑ vista superior</text>
+        <text x="72" y="99" text-anchor="middle" font-size="9" fill="#ccc"
+              font-family="system-ui">debajo del pecho</text>
+
+        <!-- Separador de paneles -->
+        <line x1="148" y1="4" x2="148" y2="101" stroke="#FFE4E9" stroke-width="1"/>
+
+        <!-- ─ PANEL DERECHO: perfil lateral femenino ─ -->
+        <g transform="translate(152,0)">
+          <!-- Silueta lateral del torso femenino
+               Bézier calculado: back x≈18-22, front chest x≈48,
+               bust apex (78,45), underbust junction (60,64), waist (48,92)
+               Segmento 1 front: M(48,5) C(52,12)(60,20)(64,30) — cuello→pecho superior
+               Segmento 2 front: C(68,38)(78,44)(78,50) — polo superior mama
+               Segmento 3 front: C(78,58)(68,62)(60,64) — polo inferior mama
+               Segmento 4 front: C(54,70)(48,80)(48,92) — submam→cintura
+               Back: L(22,92) C(18,78)(16,60)(18,46) C(18,32)(20,18)(22,5) Z -->
+          <path d="M48,5 C52,12 60,20 64,30
+                   C68,38 78,44 78,50
+                   C78,58 68,62 60,64
+                   C54,70 48,80 48,92
+                   L22,92 C18,78 16,60 18,46
+                   C18,32 20,18 22,5 Z"
+                fill="#FFE4EF" stroke="#FF69B4" stroke-width="1.8"
+                stroke-linejoin="round"/>
+
+          <!-- S2 — nivel bust (referencia, tenue) -->
+          <line x1="18" y1="45" x2="78" y2="45"
+                stroke="#FFB6C1" stroke-width="1.2" stroke-dasharray="4,3"/>
+          <text x="81" y="49" font-size="8.5" fill="#FFB6C1"
+                font-family="system-ui" font-style="italic">S2</text>
+
+          <!-- S1 — nivel submamario (DESTACADO: línea activa) -->
+          <line x1="18" y1="64" x2="60" y2="64"
+                stroke="#FF1493" stroke-width="2.8" stroke-linecap="round"/>
+          <!-- Marcas de extremo (convención técnica ─┤├─) -->
+          <line x1="18" y1="59" x2="18" y2="69" stroke="#FF1493" stroke-width="2.2"/>
+          <line x1="60" y1="59" x2="60" y2="69" stroke="#FF1493" stroke-width="2.2"/>
+          <!-- Pequeña flecha indicadora -->
+          <text x="63" y="60" font-size="9" fill="#FF1493" font-weight="700"
+                font-family="system-ui">←</text>
+
+          <!-- Leyenda panel derecho -->
+          <text x="35" y="100" text-anchor="middle" font-size="9" fill="#ccc"
+                font-family="system-ui">↑ perfil lateral</text>
+        </g>
+      </svg>
+    </div>
+    <div class="input-group">
+      <label id="s1label2">📐 Contorno del torso (cm):</label>
+      <input type="number" id="contIn" step="1" placeholder="Ej: 82">
+      <div class="warning" id="contW"></div>
+      <div class="ok-hint" id="contOK"></div>
+    </div>
+    <button class="btn btn-primary" id="s1next" style="margin-top:8px">Continuar →</button>
+    <button id="s1back" style="background:none;border:none;color:#FFB6C1;font-size:13px;cursor:pointer;width:100%;margin-top:10px;font-family:inherit">← Volver al país</button>
+  </div>
+
+  <!-- ═══ STEP 2: PECHO ══════════════════════════════════════ -->
+  <div class="card" id="s2" style="display:none">
+    <div class="progress">
+      <div class="step done" id="p1b">✓</div><div class="step-line done" id="l1b"></div>
+      <div class="step active" id="p2b">2</div><div class="step-line" id="l2b"></div>
+      <div class="step" id="p3b">3</div>
+    </div>
+    <h2 id="s2title" style="font-size:18px;font-weight:800;color:#FF1493;margin-bottom:4px">📏 Contorno del pecho</h2>
+    <p id="s2desc" style="color:#aaa;font-size:13px;margin-bottom:10px;line-height:1.4">Parte MÁS SALIENTE · Sin sujetador · Cinta horizontal</p>
+    <div class="svg-box">
+      <!-- ══ S2: Vista frontal (punto más saliente) + perfil lateral ══
+           Izquierda: sección frontal a nivel bust con tejido mamario
+           Derecha:   misma silueta, ahora con línea S2 destacada y S1 tenue -->
+      <svg width="100%" viewBox="0 0 300 105" xmlns="http://www.w3.org/2000/svg">
+
+        <!-- ─ PANEL IZQUIERDO: sección frontal nivel bust ─ -->
+        <!-- Contorno del torso a nivel bust (vista frontal) -->
+        <ellipse cx="72" cy="44" rx="48" ry="36"
+                 fill="#FFF8FB" stroke="#FF69B4" stroke-width="2"/>
+        <!-- Tejido mamario izquierdo y derecho (semicircular) -->
+        <circle cx="50" cy="40" r="12" fill="#FFB6C1" opacity="0.5"/>
+        <circle cx="94" cy="40" r="12" fill="#FFB6C1" opacity="0.5"/>
+        <!-- Cinta métrica en el punto más saliente (nivel S2) -->
+        <line x1="24" y1="44" x2="120" y2="44"
+              stroke="#FF1493" stroke-width="2.2" stroke-linecap="round"/>
+        <circle cx="24" cy="44" r="3.5" fill="#FF1493" opacity="0.8"/>
+        <circle cx="120" cy="44" r="3.5" fill="#FF1493" opacity="0.8"/>
+        <!-- Leyenda panel izquierdo -->
+        <text x="72" y="88" text-anchor="middle" font-size="9" fill="#ccc"
+              font-family="system-ui">↑ vista frontal</text>
+        <text x="72" y="99" text-anchor="middle" font-size="9" fill="#ccc"
+              font-family="system-ui">punto más saliente</text>
+
+        <!-- Separador de paneles -->
+        <line x1="148" y1="4" x2="148" y2="101" stroke="#FFE4E9" stroke-width="1"/>
+
+        <!-- ─ PANEL DERECHO: misma silueta lateral ─ -->
+        <g transform="translate(152,0)">
+          <!-- Misma silueta Bézier (idéntica a S1 para consistencia) -->
+          <path d="M48,5 C52,12 60,20 64,30
+                   C68,38 78,44 78,50
+                   C78,58 68,62 60,64
+                   C54,70 48,80 48,92
+                   L22,92 C18,78 16,60 18,46
+                   C18,32 20,18 22,5 Z"
+                fill="#FFE4EF" stroke="#FF69B4" stroke-width="1.8"
+                stroke-linejoin="round"/>
+
+          <!-- S1 — nivel submamario (referencia, tenue) -->
+          <line x1="18" y1="64" x2="60" y2="64"
+                stroke="#FFB6C1" stroke-width="1.2" stroke-dasharray="4,3"/>
+          <text x="63" y="68" font-size="8.5" fill="#FFB6C1"
+                font-family="system-ui" font-style="italic">S1</text>
+
+          <!-- S2 — nivel bust (DESTACADO: línea activa) -->
+          <line x1="18" y1="45" x2="78" y2="45"
+                stroke="#FF1493" stroke-width="2.8" stroke-linecap="round"/>
+          <!-- Marcas de extremo técnicas ─┤├─ -->
+          <line x1="18" y1="40" x2="18" y2="50" stroke="#FF1493" stroke-width="2.2"/>
+          <line x1="78" y1="40" x2="78" y2="50" stroke="#FF1493" stroke-width="2.2"/>
+          <!-- Punto de máxima proyección (apex) -->
+          <circle cx="78" cy="45" r="3.5" fill="#FF1493" opacity="0.85"/>
+          <!-- Pequeña flecha indicadora -->
+          <text x="81" y="41" font-size="9" fill="#FF1493" font-weight="700"
+                font-family="system-ui">←</text>
+
+          <!-- Leyenda panel derecho -->
+          <text x="35" y="100" text-anchor="middle" font-size="9" fill="#ccc"
+                font-family="system-ui">↑ perfil lateral</text>
+        </g>
+      </svg>
+    </div>
+    <div class="input-group">
+      <label id="s2label">📐 Contorno del pecho (cm):</label>
+      <input type="number" id="pechIn" step="1" placeholder="Ej: 98">
+      <div class="warning" id="pechW"></div>
+      <div class="ok-hint" id="pechOK"></div>
+    </div>
+    <button class="btn btn-primary" id="s2next" style="margin-top:8px">Calcular talla →</button>
+    <button id="s2back" style="background:none;border:none;color:#FFB6C1;font-size:13px;cursor:pointer;width:100%;margin-top:10px;font-family:inherit">← Volver</button>
+  </div>
+
+  <!-- ═══ STEP 3: FORMA ══════════════════════════════════════ -->
+  <div class="card" id="s3" style="display:none">
+    <div class="progress">
+      <div class="step done">✓</div><div class="step-line done"></div>
+      <div class="step done">✓</div><div class="step-line done"></div>
+      <div class="step active">3</div>
+    </div>
+    <div class="subprogress" id="subprog">
+      <div class="subprogress-bar active"></div>
+      <div class="subprogress-bar"></div>
+      <div class="subprogress-bar"></div>
+      <div class="subprogress-bar"></div>
+    </div>
+    <div id="qstep" style="font-size:11px;color:#bbb;font-weight:600;text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px"></div>
+    <div class="q-title" id="qtitle"></div>
+    <div class="q-svg" id="qsvg"></div>
+    <div class="options" id="qoptions"></div>
+    <button class="btn btn-secondary" id="s3back" style="margin-top:20px;width:auto;padding:10px 18px">← Volver</button>
+  </div>
+
+  <!-- ═══ RESULTADO ══════════════════════════════════════════ -->
+  <div class="card" id="s4" style="display:none">
+    <div class="result-hero">
+      <div class="sub" id="r-sub">Tu talla en España</div>
+      <div class="talla-grande" id="r-talla">—</div>
+      <div style="font-size:11px;opacity:.7;margin-bottom:4px" id="r-diff"></div>
+      <div class="disclaimer-hero" id="r-disc-hero"></div>
+      <div class="eq-box" id="r-eq"></div>
+    </div>
+
+    <!-- ══ SILUETA DINÁMICA — primera sección visible tras la talla ══ -->
+    <div id="r-silueta" style="display:none;background:white;border-radius:24px;
+         border:2px solid #FFE4E9;padding:16px;margin-bottom:14px;text-align:center">
+      <div style="font-size:13px;font-weight:800;color:#FF1493;margin-bottom:10px">
+        🍐 <span id="r-silueta-label">Tu silueta aproximada</span>
+      </div>
+      <div id="r-silueta-svg"></div>
+      <div style="font-size:10px;color:#ccc;margin-top:6px;font-style:italic"
+           id="r-silueta-disc"></div>
+    </div>
+    <div class="disclaimer-box" id="r-disc-main">
+      <div class="disc-title"><span>⚠️</span><span id="r-disc-title"></span></div>
+      <p class="disc-body" id="r-disc-body"></p>
+    </div>
+    <div class="sister-box" id="r-sister" style="display:none">
+      <div style="font-weight:800;font-size:13px;color:#FF1493" id="r-sister-title">👯‍♀️ Tallas equivalentes</div>
+      <div style="font-size:11px;color:#aaa;margin-top:2px" id="r-sister-sub">Mismo volumen, diferente contorno</div>
+      <div id="r-sister-rows"></div>
+    </div>
+    <div class="accordion" id="r-accordion">
+      <div class="accordion-title">
+        <span id="r-acc-title">📖 ¿Qué son las tallas equivalentes?</span>
+        <span class="arrow">▼</span>
+      </div>
+      <div class="accordion-body" id="r-acc-body">El volumen de la copa es el mismo si cambias banda y copa a la vez.</div>
+    </div>
+    <div class="recom-box" id="r-recom"></div>
+    <div class="tips-box" id="r-tips"></div>
+    <div class="asym-box" id="r-asym" style="display:none"></div>
+    <div class="feedback">
+      <button class="feedback-btn" data-fb="si" id="fb-si">👍</button>
+      <button class="feedback-btn" data-fb="no" id="fb-no">👎</button>
+    </div>
+    <button class="btn btn-secondary" id="reiniciar" style="margin-top:16px" id="r-reinit">⟳ Empezar de nuevo</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// DATOS
+// ═══════════════════════════════════════════════════════════════
+const PAISES = {
+  es:{nombre:'España',       flag:'🇪🇸',lang:'es',banda:c=>Math.round(c/5)*5,            un:'cm',ajuste:0},
+  fr:{nombre:'France',       flag:'🇫🇷',lang:'fr',banda:c=>Math.round(c/5)*5,            un:'cm',ajuste:0},
+  de:{nombre:'Deutschland',  flag:'🇩🇪',lang:'de',banda:c=>Math.round(c/5)*5,            un:'cm',ajuste:0},
+  it:{nombre:'Italia',       flag:'🇮🇹',lang:'it',banda:c=>Math.max(0,Math.round((Math.round(c/5)*5-80)/5)),un:'',ajuste:0,nota:'Sistema 0,1,2,3...'},
+  pt:{nombre:'Portugal',     flag:'🇵🇹',lang:'pt',banda:c=>Math.round(c/5)*5,            un:'cm',ajuste:0},
+  mx:{nombre:'México',       flag:'🇲🇽',lang:'es',banda:c=>Math.round(c/5)*5,            un:'cm',ajuste:0},
+  us:{nombre:'USA',          flag:'🇺🇸',lang:'en',banda:c=>{const r=Math.round(c/2.54);return r%2===0?r:r+1;},un:'"',ajuste:0},
+  uk:{nombre:'United Kingdom',flag:'🇬🇧',lang:'en',banda:c=>{const r=Math.round(c/2.54);return r%2===0?r:r+1;},un:'"',ajuste:0},
+  ca:{nombre:'Canada',       flag:'🇨🇦',lang:'en',banda:c=>{const r=Math.round(c/2.54);return r%2===0?r:r+1;},un:'"',ajuste:0},
+  au:{nombre:'Australia',    flag:'🇦🇺',lang:'en',banda:c=>{const r=Math.round(c/2.54);return r%2===0?r:r+1;},un:'"',ajuste:0},
+  br:{nombre:'Brasil',       flag:'🇧🇷',lang:'br',banda:c=>Math.round(c/5)*5,            un:'cm',ajuste:1,nota:'Copa +1 vs EU'},
+  ru:{nombre:'Россия',       flag:'🇷🇺',lang:'ru',banda:c=>Math.round(c/5)*5,            un:'cm',ajuste:0},
+  cn:{nombre:'中国',          flag:'🇨🇳',lang:'cn',banda:c=>Math.round(c/5)*5+10,         un:'cm',ajuste:0,nota:'下胸围+10'},
+  jp:{nombre:'日本',          flag:'🇯🇵',lang:'jp',banda:c=>Math.round(c/5)*5,            un:'cm',ajuste:0},
+  kr:{nombre:'한국',          flag:'🇰🇷',lang:'kr',banda:c=>Math.round(c/5)*5,            un:'cm',ajuste:0},
+  in:{nombre:'India',        flag:'🇮🇳',lang:'en',banda:c=>{const r=Math.round(c/2.54);return r%2===0?r:r+1;},un:'"',ajuste:0},
+};
+
+// Copa EU corregida: A=10-12cm, B=12-14cm, etc.
+const COPAS=['AA','A','B','C','D','E','F','G','H','I','J'];
+const COPA_CM={AA:8,A:10,B:12,C:14,D:16,E:18,F:20,G:22,H:24,I:26,J:28};
+function calcCopa(diff,ajuste=0){
+  const d=diff+(ajuste*2);
+  if(d<10)return'AA';
+  return COPAS[Math.min(10,Math.floor((d-10)/2)+1)];
+}
+function getTalla(cod,cont,pech){
+  const p=PAISES[cod];
+  return `${p.banda(cont)}${calcCopa(pech-cont,p.ajuste)}`;
+}
+function getSisters(cod,cont,pech){
+  const p=PAISES[cod];
+  const diff=pech-cont;
+  const copa=calcCopa(diff,p.ajuste);
+  const num=p.banda(cont);
+  const paso=p.un==='"'?2:5;
+  const idx=COPAS.indexOf(copa);
+  const res=[];
+  if(typeof num==='number'){
+    if(idx>0)      res.push({talla:`${num+paso}${COPAS[idx-1]}`,desc:'+'+paso});
+    if(idx<COPAS.length-1&&num-paso>0) res.push({talla:`${num-paso}${COPAS[idx+1]}`,desc:'-'+paso});
+  }
+  return res;
+}
+function tallaACm(cod,banda,copaCod){
+  const p=PAISES[cod];
+  const bn=parseFloat(banda);
+  const cont=p.un==='"'?bn*2.54:cod==='it'?bn*5+80:cod==='cn'?bn-10:bn;
+  return{cont,pech:cont+(COPA_CM[copaCod]||12)-(p.ajuste*2)};
+}
+
+// ═══════════════════════════════════════════════════════════════
+// TRADUCCIONES
+// ═══════════════════════════════════════════════════════════════
+const T={
+  es:{
+    appSub:'Calculadora de tallas · 16 países',
+    s0label:'Paso 1 de 4 · Elige tu país',
+    s0btn:f=>`Continuar con ${f} →`,s0sel:'Selecciona un país para continuar',
+    s1title:'📏 Contorno del torso',s1desc:'Mide justo DEBAJO del pecho · Cinta horizontal y ajustada · Sin comprimir',
+    s1label:'📐 Contorno del torso',s1ph:'Ej: 82',
+    s1err:'⚠️ Medida fuera de rango (55–130)',s1back:'← País',s1next:'Continuar →',
+    s2title:'📏 Contorno del pecho',s2desc:'Parte MÁS SALIENTE · Sin sujetador · Cinta horizontal',
+    s2label:'📐 Contorno del pecho',s2ph:'Ej: 98',
+    s2err:'⚠️ El pecho debe ser mayor que el torso',s2back:'← Volver',s2next:'Calcular talla →',
+    s2ok:d=>`✓ Diferencia: ${d} cm`,
+    qstep:n=>`Pregunta ${n} de 4`,
+    q1:'¿Dónde tienes más volumen?',
+    q1o:['Arriba','Uniforme','Abajo'],q1e:['⬆️','↔️','⬇️'],q1v:['arriba','igual','abajo'],
+    q2:'¿Hacia dónde apuntan los pezones?',
+    q2o:['Afuera','Al frente','Abajo'],q2e:['↖↗','⬆','⬇'],q2v:['afuera','frente','abajo'],
+    q3:'¿Son del mismo tamaño?',
+    q3o:['Iguales','Algo diferente','Muy diferente'],q3e:['⚖️','🔄','🔀'],q3v:['mismo','ligero','mucho'],
+    q4:'¿Cómo es la base de tus senos?',
+    q4o:['Base estrecha','Base media','Base ancha'],q4e:['🔘','⚪','🔴'],q4v:['estrecha','media','ancha'],
+    s3back:'← Volver',
+    rSub:n=>`Tu talla en ${n}`,
+    rDiff:(c,p,d)=>`Torso: ${c}cm · Pecho: ${p}cm · Diferencia: ${d}cm`,
+    eqTitle:'🌍 Equivalencias internacionales',
+    sisterTitle:'👯‍♀️ Tallas equivalentes',sisterSub:'Mismo volumen, diferente contorno',
+    sisterD:d=>`Contorno ${d}`,
+    sisterSave:'📌 Guardar',sisterSaved:t=>`Guardada: ${t}`,
+    accTitle:'📖 ¿Qué son las tallas equivalentes?',
+    accBody:'El volumen de la copa es el mismo si cambias banda y copa a la vez. Como un vaso: ancho y bajo o estrecho y alto, mismo contenido.',
+    formaLabel:'Forma:',idealLabel:'Sujetador ideal:',
+    tipsTitle:'🛍️ Consejos de compra',
+    tips:'• Prueba siempre antes de quitar la etiqueta\n• Engancha en el primer gancho; los otros son para cuando se estire\n• El aro debe rodear todo el pecho\n• Si el centro no toca el esternón, la copa es pequeña\n• La banda debe quedar horizontal, no subir por la espalda',
+    asymNote:'⚠️ Asimetría notable: elige la talla por el pecho mayor y usa relleno en el lado menor.',
+    fbGracias:'¡Gracias por tu feedback! 💕',
+    reinit:'⟳ Empezar de nuevo',
+    siluetaDisc:'Reconstrucción aproximada · basada en tus respuestas',
+    siluetaLabel:'Tu silueta aproximada',
+    flipLabel:'invertir lado mayor',
+    perfilSaved:t=>`Guardado: ${t}`,
+    perfilLoaded:t=>`Perfil cargado: ${t}`,
+    unIn:'pulgadas',
+    discHero:'⚠️ Talla de partida · Prueba también una copa arriba y una abajo',
+    discTitle:'Esta es tu talla de partida, no tu talla definitiva',
+    discBody:'Los fabricantes no tienen un estándar universal. La talla calculada es el mejor punto de inicio, pero prueba siempre una copa por encima y una por debajo antes de decidir. Si el centro no toca el esternón, sube copa. Si la copa desborda, bájala.',
+    formas:{round:'Redonda',triangular:'Triangular',bell:'Campana',asymmetric:'Asimétrica',wide:'Base ancha'},
+    tipos:{balconette:'Balconette / Demi-copa',full_underwire:'Cobertura total con aros',push_up:'Push-up',full_coverage:'Cobertura total',removable_padding:'Con rellenos desmontables'},
+    consejos:{balconette:'Realza el escote. Ideal para forma redonda o uniforme.',full_underwire:'Sujeta y eleva el volumen inferior. Opta por aros firmes.',push_up:'Centra y aproxima los pechos separados. Rellenos laterales ideales.',full_coverage:'Excelente soporte. Tiras anchas y aros reforzados.',removable_padding:'Elige la talla por el pecho mayor. Usa relleno en el lado menor.'},
+  },
+  en:{
+    appSub:'Bra size calculator · 16 countries',
+    s0label:'Step 1 of 4 · Choose your country',
+    s0btn:f=>`Continue with ${f} →`,s0sel:'Select a country to continue',
+    s1title:'📏 Underbust',s1desc:'Measure just BELOW your bust · Horizontal tape · Snug but not tight',
+    s1label:'📐 Underbust',s1ph:'e.g. 82',
+    s1err:'⚠️ Value out of range (55–130)',s1back:'← Country',s1next:'Continue →',
+    s2title:'📏 Bust',s2desc:'FULLEST part · No bra · Horizontal tape',
+    s2label:'📐 Bust',s2ph:'e.g. 98',
+    s2err:'⚠️ Bust must be larger than underbust',s2back:'← Back',s2next:'Calculate size →',
+    s2ok:d=>`✓ Difference: ${d} cm`,
+    qstep:n=>`Question ${n} of 4`,
+    q1:'Where do you have more volume?',
+    q1o:['Up top','Uniform','Below'],q1e:['⬆️','↔️','⬇️'],q1v:['arriba','igual','abajo'],
+    q2:'Which way do your nipples point?',
+    q2o:['Outward','Forward','Down'],q2e:['↖↗','⬆','⬇'],q2v:['afuera','frente','abajo'],
+    q3:'Are they the same size?',
+    q3o:['Equal','Slightly diff.','Very diff.'],q3e:['⚖️','🔄','🔀'],q3v:['mismo','ligero','mucho'],
+    q4:'What is your breast root width?',
+    q4o:['Narrow (wide-set)','Medium','Wide (close together)'],q4e:['🔘','⚪','🔴'],q4v:['estrecha','media','ancha'],
+    s3back:'← Back',
+    rSub:n=>`Your size in ${n}`,
+    rDiff:(c,p,d)=>`Underbust: ${c}cm · Bust: ${p}cm · Diff: ${d}cm`,
+    eqTitle:'🌍 International equivalences',
+    sisterTitle:'👯‍♀️ Sister sizes',sisterSub:'Same cup volume, different band',
+    sisterD:d=>`Band ${d}`,
+    sisterSave:'📌 Save',sisterSaved:t=>`Saved: ${t}`,
+    accTitle:'📖 What are sister sizes?',
+    accBody:'Cup volume stays the same if you go up a band and down a cup, or vice versa. Like a container: wide & shallow or narrow & tall — same volume.',
+    formaLabel:'Shape:',idealLabel:'Ideal bra:',
+    tipsTitle:'🛍️ Shopping tips',
+    tips:"• Always try before removing the tag\n• Fasten on the loosest hook first\n• The wire should surround all breast tissue\n• If the center gore doesn't lie flat, go up a cup\n• The band should be horizontal, not riding up",
+    asymNote:'⚠️ Notable asymmetry: choose size for the larger breast and use padding on the smaller side.',
+    fbGracias:'Thanks for your feedback! 💕',
+    reinit:'⟳ Start over',
+    siluetaDisc:'Approximate reconstruction · based on your answers',
+    siluetaLabel:'Your approximate silhouette',
+    flipLabel:'flip larger side',
+    perfilSaved:t=>`Saved: ${t}`,
+    perfilLoaded:t=>`Profile loaded: ${t}`,
+    unIn:'inches',
+    discHero:'⚠️ Starting size · Always try one cup up and one cup down too',
+    discTitle:'This is your starting size, not your final size',
+    discBody:"Bra sizing varies between brands — there is no universal standard. Use this as your starting point and always try one cup size up and one cup size down before buying. If the center gore doesn't lie flat, go up a cup. If the cup overflows, go down.",
+    formas:{round:'Round',triangular:'Triangular',bell:'Bell-shaped',asymmetric:'Asymmetric',wide:'Wide root'},
+    tipos:{balconette:'Balconette',full_underwire:'Full coverage + underwire',push_up:'Push-up',full_coverage:'Full coverage',removable_padding:'Removable padding'},
+    consejos:{balconette:'Enhances cleavage. Ideal for round or uniform shape.',full_underwire:'Supports and lifts lower volume. Choose firm underwires.',push_up:'Centers wide-set breasts. Side pads recommended.',full_coverage:'Excellent support. Wide straps and reinforced underwires.',removable_padding:'Choose size for larger breast. Pad on the smaller side.'},
+  },
+  fr:{
+    appSub:'Calculateur de taille · 16 pays',
+    s0label:'Étape 1/4 · Choisis ton pays',
+    s0btn:f=>`Continuer avec ${f} →`,s0sel:'Sélectionne un pays pour continuer',
+    s1title:'📏 Tour sous-poitrine',s1desc:'Mesure SOUS la poitrine · Ruban horizontal et ajusté',
+    s1label:'📐 Tour sous-poitrine',s1ph:'Ex: 82',
+    s1err:'⚠️ Mesure hors plage (55–130)',s1back:'← Pays',s1next:'Continuer →',
+    s2title:'📏 Tour de poitrine',s2desc:"Partie la PLUS SAILLANTE · Sans soutien-gorge · Horizontal",
+    s2label:'📐 Tour de poitrine',s2ph:'Ex: 98',
+    s2err:'⚠️ La poitrine doit être plus grande que le tour sous-poitrine',s2back:'← Retour',s2next:'Calculer →',
+    s2ok:d=>`✓ Différence: ${d} cm`,
+    qstep:n=>`Question ${n} sur 4`,
+    q1:'Où as-tu plus de volume?',
+    q1o:['En haut','Uniforme','En bas'],q1e:['⬆️','↔️','⬇️'],q1v:['arriba','igual','abajo'],
+    q2:'Où pointent tes mamelons?',
+    q2o:["Vers l'extérieur","Vers l'avant",'Vers le bas'],q2e:['↖↗','⬆','⬇'],q2v:['afuera','frente','abajo'],
+    q3:'Sont-ils de la même taille?',
+    q3o:['Égaux','Légèrement diff.','Très diff.'],q3e:['⚖️','🔄','🔀'],q3v:['mismo','ligero','mucho'],
+    q4:'Quelle est la largeur de la base?',
+    q4o:['Étroite (écartés)','Moyenne','Large (rapprochés)'],q4e:['🔘','⚪','🔴'],q4v:['estrecha','media','ancha'],
+    s3back:'← Retour',
+    rSub:n=>`Ta taille en ${n}`,
+    rDiff:(c,p,d)=>`Sous-sein: ${c}cm · Poitrine: ${p}cm · Diff: ${d}cm`,
+    eqTitle:'🌍 Équivalences internationales',
+    sisterTitle:'👯‍♀️ Tailles équivalentes',sisterSub:'Même volume, différente bande',
+    sisterD:d=>`Bande ${d}`,
+    sisterSave:'📌 Sauv.',sisterSaved:t=>`Sauvegardé: ${t}`,
+    accTitle:'📖 Que sont les tailles équivalentes?',
+    accBody:"Le volume de bonnet reste le même si tu montes la bande et descends le bonnet, ou inversement.",
+    formaLabel:'Forme:',idealLabel:'Soutien-gorge idéal:',
+    tipsTitle:'🛍️ Conseils shopping',
+    tips:"• Essaie toujours avant d'enlever l'étiquette\n• Agrafe sur le premier crochet au début\n• L'armature doit entourer tout le sein\n• Si le pont ne pose pas à plat, monte d'un bonnet\n• La bande doit être horizontale dans le dos",
+    asymNote:"⚠️ Asymétrie notable: choisis la taille pour le sein le plus grand.",
+    fbGracias:'Merci pour ton retour! 💕',
+    reinit:'⟳ Recommencer',
+    siluetaDisc:'Reconstruction approximative · basée sur tes réponses',
+    siluetaLabel:'Ta silhouette approximative',
+    flipLabel:'inverser le côté plus grand',
+    perfilSaved:t=>`Sauvegardé: ${t}`,
+    perfilLoaded:t=>`Profil chargé: ${t}`,
+    unIn:'pouces',
+    discHero:"⚠️ Taille de départ · Essaie aussi un bonnet au-dessus et en dessous",
+    discTitle:'C\'est ta taille de départ, pas ta taille définitive',
+    discBody:"Les fabricants n'ont pas de standard universel. Cette taille est le meilleur point de départ, mais essaie toujours un bonnet au-dessus et un en dessous avant de décider.",
+    formas:{round:'Ronde',triangular:'Triangulaire',bell:'Cloche',asymmetric:'Asymétrique',wide:'Base large'},
+    tipos:{balconette:'Balconnet',full_underwire:'Couvrance totale + armatures',push_up:'Push-up',full_coverage:'Couvrance totale',removable_padding:'Coussins amovibles'},
+    consejos:{balconette:'Met en valeur le décolleté.',full_underwire:'Soutient le volume inférieur.',push_up:'Centre les seins écartés.',full_coverage:'Excellent maintien.',removable_padding:'Coussin sur le côté le plus petit.'},
+  },
+  de:{
+    appSub:'Größenrechner · 16 Länder',
+    s0label:'Schritt 1/4 · Wähle dein Land',
+    s0btn:f=>`Weiter mit ${f} →`,s0sel:'Wähle ein Land, um fortzufahren',
+    s1title:'📏 Unterbrustweite',s1desc:'Miss direkt UNTER der Brust · Horizontales Maßband · Anliegend',
+    s1label:'📐 Unterbrustweite',s1ph:'z.B. 82',
+    s1err:'⚠️ Wert außerhalb des Bereichs (55–130)',s1back:'← Land',s1next:'Weiter →',
+    s2title:'📏 Brustumfang',s2desc:'Vollste Stelle · Ohne BH · Horizontales Maßband',
+    s2label:'📐 Brustumfang',s2ph:'z.B. 98',
+    s2err:'⚠️ Brustumfang muss größer als Unterbrustweite sein',s2back:'← Zurück',s2next:'Größe berechnen →',
+    s2ok:d=>`✓ Differenz: ${d} cm`,
+    qstep:n=>`Frage ${n} von 4`,
+    q1:'Wo hast du mehr Volumen?',
+    q1o:['Oben','Gleichmäßig','Unten'],q1e:['⬆️','↔️','⬇️'],q1v:['arriba','igual','abajo'],
+    q2:'Wohin zeigen deine Brustwarzen?',
+    q2o:['Nach außen','Nach vorne','Nach unten'],q2e:['↖↗','⬆','⬇'],q2v:['afuera','frente','abajo'],
+    q3:'Sind sie gleich groß?',
+    q3o:['Gleich','Etwas verschieden','Sehr verschieden'],q3e:['⚖️','🔄','🔀'],q3v:['mismo','ligero','mucho'],
+    q4:'Wie breit ist die Brustbasis?',
+    q4o:['Schmal (weit apart)','Mittel','Breit (nah beieinander)'],q4e:['🔘','⚪','🔴'],q4v:['estrecha','media','ancha'],
+    s3back:'← Zurück',
+    rSub:n=>`Deine Größe in ${n}`,
+    rDiff:(c,p,d)=>`Unterbrust: ${c}cm · Brust: ${p}cm · Diff: ${d}cm`,
+    eqTitle:'🌍 Internationale Entsprechungen',
+    sisterTitle:'👯‍♀️ Schwestergrößen',sisterSub:'Gleiches Volumen, andere Bandweite',
+    sisterD:d=>`Band ${d}`,
+    sisterSave:'📌 Sichern',sisterSaved:t=>`Gesichert: ${t}`,
+    accTitle:'📖 Was sind Schwestergrößen?',
+    accBody:'Das Cup-Volumen bleibt gleich, wenn du Bandweite und Cup gleichzeitig änderst.',
+    formaLabel:'Form:',idealLabel:'Idealer BH:',
+    tipsTitle:'🛍️ Kauftipps',
+    tips:'• Immer anprobieren bevor Etikett entfernt wird\n• Im ersten Haken anfangen\n• Der Bügel muss das gesamte Brustgewebe umfassen\n• Wenn der Mittelsteg nicht liegt, eine Cup-Größe hoch\n• Das Band muss horizontal sitzen',
+    asymNote:'⚠️ Merkliche Asymmetrie: Größe nach der größeren Brust wählen.',
+    fbGracias:'Danke für dein Feedback! 💕',
+    reinit:'⟳ Neu beginnen',
+    siluetaDisc:'Ungefähre Rekonstruktion · basierend auf deinen Antworten',
+    siluetaLabel:'Deine ungefähre Silhouette',
+    flipLabel:'größere Seite wechseln',
+    perfilSaved:t=>`Gespeichert: ${t}`,
+    perfilLoaded:t=>`Profil geladen: ${t}`,
+    unIn:'Zoll',
+    discHero:'⚠️ Ausgangsgröße · Probiere auch einen Cup größer und kleiner',
+    discTitle:'Das ist deine Ausgangsgröße, nicht deine endgültige Größe',
+    discBody:'Es gibt keinen universellen BH-Standard. Diese Größe ist der beste Ausgangspunkt — probiere immer einen Cup größer und einen kleiner, bevor du kaufst.',
+    formas:{round:'Rund',triangular:'Dreieckig',bell:'Glockenförmig',asymmetric:'Asymmetrisch',wide:'Breite Basis'},
+    tipos:{balconette:'Balconette',full_underwire:'Volle Abdeckung + Bügel',push_up:'Push-up',full_coverage:'Volle Abdeckung',removable_padding:'Abnehmbare Polster'},
+    consejos:{balconette:'Betont das Dekolleté.',full_underwire:'Stützt das untere Volumen.',push_up:'Zentriert weit auseinanderliegende Brüste.',full_coverage:'Ausgezeichneter Halt.',removable_padding:'Polster auf der kleineren Seite.'},
+  },
+  it:{
+    appSub:'Calcolatore taglie · 16 paesi',
+    s0label:'Passo 1 di 4 · Scegli il tuo paese',
+    s0btn:f=>`Continua con ${f} →`,s0sel:'Seleziona un paese per continuare',
+    s1title:'📏 Sottoseno',s1desc:'Misura SOTTO il seno · Nastro orizzontale e aderente',
+    s1label:'📐 Sottoseno',s1ph:'Es: 82',
+    s1err:'⚠️ Misura fuori intervallo (55–130)',s1back:'← Paese',s1next:'Continua →',
+    s2title:'📏 Circonferenza seno',s2desc:'Parte PIÙ SPORGENTE · Senza reggiseno · Nastro orizzontale',
+    s2label:'📐 Seno',s2ph:'Es: 98',
+    s2err:'⚠️ Il seno deve essere più grande del sottoseno',s2back:'← Indietro',s2next:'Calcola →',
+    s2ok:d=>`✓ Differenza: ${d} cm`,
+    qstep:n=>`Domanda ${n} di 4`,
+    q1:'Dove hai più volume?',
+    q1o:['In alto','Uniforme','In basso'],q1e:['⬆️','↔️','⬇️'],q1v:['arriba','igual','abajo'],
+    q2:'Dove puntano i capezzoli?',
+    q2o:["Verso l'esterno",'In avanti','Verso il basso'],q2e:['↖↗','⬆','⬇'],q2v:['afuera','frente','abajo'],
+    q3:'Sono della stessa taglia?',
+    q3o:['Uguali','Leggermente diff.','Molto diff.'],q3e:['⚖️','🔄','🔀'],q3v:['mismo','ligero','mucho'],
+    q4:'Qual è la larghezza della base?',
+    q4o:['Stretta (separati)','Media','Larga (vicini)'],q4e:['🔘','⚪','🔴'],q4v:['estrecha','media','ancha'],
+    s3back:'← Indietro',
+    rSub:n=>`La tua taglia in ${n}`,
+    rDiff:(c,p,d)=>`Sottoseno: ${c}cm · Seno: ${p}cm · Diff: ${d}cm`,
+    eqTitle:'🌍 Equivalenze internazionali',
+    sisterTitle:'👯‍♀️ Taglie equivalenti',sisterSub:'Stesso volume, fascia diversa',
+    sisterD:d=>`Fascia ${d}`,
+    sisterSave:'📌 Salva',sisterSaved:t=>`Salvato: ${t}`,
+    accTitle:'📖 Cosa sono le taglie equivalenti?',
+    accBody:'Il volume della coppa rimane uguale se cambi fascia e coppa insieme.',
+    formaLabel:'Forma:',idealLabel:'Reggiseno ideale:',
+    tipsTitle:'🛍️ Consigli acquisto',
+    tips:"• Prova sempre prima di togliere l'etichetta\n• Aggancia al primo gancio all'inizio\n• Il ferretto deve circondare tutto il seno\n• Se il ponte non poggia, sali di una coppa\n• La fascia deve essere orizzontale sulla schiena",
+    asymNote:"⚠️ Asimmetria: scegli la taglia per il seno più grande.",
+    fbGracias:'Grazie per il tuo feedback! 💕',
+    reinit:'⟳ Ricominciare',
+    siluetaDisc:'Ricostruzione approssimativa · basata sulle tue risposte',
+    siluetaLabel:'La tua silhouette approssimativa',
+    flipLabel:'inverti lato più grande',
+    perfilSaved:t=>`Salvato: ${t}`,
+    perfilLoaded:t=>`Profilo caricato: ${t}`,
+    unIn:'pollici',
+    discHero:'⚠️ Taglia di partenza · Prova anche una coppa sopra e una sotto',
+    discTitle:'Questa è la tua taglia di partenza, non quella definitiva',
+    discBody:'Non esiste uno standard universale. Questa taglia è il miglior punto di partenza — prova sempre una coppa in più e una in meno prima di decidere.',
+    formas:{round:'Rotondo',triangular:'Triangolare',bell:'A campana',asymmetric:'Asimmetrico',wide:'Base larga'},
+    tipos:{balconette:'Balconette',full_underwire:'Coppa piena + ferretti',push_up:'Push-up',full_coverage:'Coppa piena',removable_padding:'Coppe removibili'},
+    consejos:{balconette:'Valorizza il décolleté.',full_underwire:'Sostiene il volume inferiore.',push_up:'Centra seni distanziati.',full_coverage:'Ottimo sostegno.',removable_padding:'Imbottitura sul lato minore.'},
+  },
+  pt:{
+    appSub:'Calculadora de tamanhos · 16 países',
+    s0label:'Passo 1 de 4 · Escolhe o teu país',
+    s0btn:f=>`Continuar com ${f} →`,s0sel:'Seleciona um país para continuar',
+    s1title:'📏 Contorno do torso',s1desc:'Mede logo ABAIXO do peito · Fita horizontal e ajustada',
+    s1label:'📐 Contorno do torso',s1ph:'Ex: 82',
+    s1err:'⚠️ Medida fora do intervalo (55–130)',s1back:'← País',s1next:'Continuar →',
+    s2title:'📏 Contorno do peito',s2desc:'Parte MAIS SALIENTE · Sem soutien · Fita horizontal',
+    s2label:'📐 Contorno do peito',s2ph:'Ex: 98',
+    s2err:'⚠️ O peito deve ser maior que o contorno do torso',s2back:'← Voltar',s2next:'Calcular →',
+    s2ok:d=>`✓ Diferença: ${d} cm`,
+    qstep:n=>`Pergunta ${n} de 4`,
+    q1:'Onde tens mais volume?',
+    q1o:['Em cima','Uniforme','Em baixo'],q1e:['⬆️','↔️','⬇️'],q1v:['arriba','igual','abajo'],
+    q2:'Para onde apontam os mamilos?',
+    q2o:['Para fora','Para a frente','Para baixo'],q2e:['↖↗','⬆','⬇'],q2v:['afuera','frente','abajo'],
+    q3:'São do mesmo tamanho?',
+    q3o:['Iguais','Ligeiramente diff.','Muito diff.'],q3e:['⚖️','🔄','🔀'],q3v:['mismo','ligero','mucho'],
+    q4:'Como é a base dos teus seios?',
+    q4o:['Base estreita','Base média','Base larga'],q4e:['🔘','⚪','🔴'],q4v:['estrecha','media','ancha'],
+    s3back:'← Voltar',
+    rSub:n=>`O teu tamanho em ${n}`,
+    rDiff:(c,p,d)=>`Torso: ${c}cm · Peito: ${p}cm · Diff: ${d}cm`,
+    eqTitle:'🌍 Equivalências internacionais',
+    sisterTitle:'👯‍♀️ Tamanhos equivalentes',sisterSub:'Mesmo volume, contorno diferente',
+    sisterD:d=>`Contorno ${d}`,
+    sisterSave:'📌 Guardar',sisterSaved:t=>`Guardado: ${t}`,
+    accTitle:'📖 O que são tamanhos equivalentes?',
+    accBody:'O volume da taça mantém-se igual se mudares a banda e a taça ao mesmo tempo.',
+    formaLabel:'Forma:',idealLabel:'Soutien ideal:',
+    tipsTitle:'🛍️ Conselhos de compra',
+    tips:'• Experimenta sempre antes de tirar a etiqueta\n• Fecha no primeiro gancho para começar\n• O aro deve rodear todo o peito\n• Se o centro não toca no esterno, a taça é pequena\n• A banda deve ficar horizontal nas costas',
+    asymNote:'⚠️ Assimetria: escolhe o tamanho pelo peito maior.',
+    fbGracias:'Obrigado pelo feedback! 💕',
+    reinit:'⟳ Começar de novo',
+    siluetaDisc:'Reconstrução aproximada · com base nas tuas respostas',
+    siluetaLabel:'A tua silhueta aproximada',
+    flipLabel:'inverter lado maior',
+    perfilSaved:t=>`Guardado: ${t}`,
+    perfilLoaded:t=>`Perfil carregado: ${t}`,
+    unIn:'polegadas',
+    discHero:'⚠️ Tamanho de partida · Experimenta também uma taça acima e abaixo',
+    discTitle:'Este é o teu tamanho de partida, não o definitivo',
+    discBody:'Não existe um padrão universal entre fabricantes. Use este tamanho como ponto de partida e experimenta sempre uma taça acima e uma abaixo antes de decidir.',
+    formas:{round:'Redondo',triangular:'Triangular',bell:'Campânula',asymmetric:'Assimétrico',wide:'Base larga'},
+    tipos:{balconette:'Balconette',full_underwire:'Cobertura total com aros',push_up:'Push-up',full_coverage:'Cobertura total',removable_padding:'Enchimento removível'},
+    consejos:{balconette:'Realça o decote.',full_underwire:'Suporta o volume inferior.',push_up:'Centra seios afastados.',full_coverage:'Excelente suporte.',removable_padding:'Enchimento no lado menor.'},
+  },
+  br:{
+    appSub:'Calculadora de tamanhos · 16 países',
+    s0label:'Passo 1 de 4 · Escolha seu país',
+    s0btn:f=>`Continuar com ${f} →`,s0sel:'Selecione um país para continuar',
+    s1title:'📏 Contorno do torso',s1desc:'Mede logo ABAIXO dos seios · Fita horizontal e ajustada',
+    s1label:'📐 Contorno do torso',s1ph:'Ex: 82',
+    s1err:'⚠️ Medida fora do intervalo (55–130)',s1back:'← País',s1next:'Continuar →',
+    s2title:'📏 Contorno do busto',s2desc:'Parte MAIS SALIENTE · Sem sutiã · Fita horizontal',
+    s2label:'📐 Contorno do busto',s2ph:'Ex: 98',
+    s2err:'⚠️ O busto deve ser maior que o contorno do torso',s2back:'← Voltar',s2next:'Calcular →',
+    s2ok:d=>`✓ Diferença: ${d} cm`,
+    qstep:n=>`Pergunta ${n} de 4`,
+    q1:'Onde você tem mais volume?',
+    q1o:['Em cima','Uniforme','Em baixo'],q1e:['⬆️','↔️','⬇️'],q1v:['arriba','igual','abajo'],
+    q2:'Para onde apontam os mamilos?',
+    q2o:['Para fora','Para a frente','Para baixo'],q2e:['↖↗','⬆','⬇'],q2v:['afuera','frente','abajo'],
+    q3:'São do mesmo tamanho?',
+    q3o:['Iguais','Ligeiramente diff.','Muito diff.'],q3e:['⚖️','🔄','🔀'],q3v:['mismo','ligero','mucho'],
+    q4:'Como é a base dos seus seios?',
+    q4o:['Base estreita','Base média','Base larga'],q4e:['🔘','⚪','🔴'],q4v:['estrecha','media','ancha'],
+    s3back:'← Voltar',
+    rSub:n=>`Seu tamanho em ${n}`,
+    rDiff:(c,p,d)=>`Torso: ${c}cm · Busto: ${p}cm · Diff: ${d}cm`,
+    eqTitle:'🌍 Equivalências internacionais',
+    sisterTitle:'👯‍♀️ Tamanhos equivalentes',sisterSub:'Mesmo volume, contorno diferente',
+    sisterD:d=>`Contorno ${d}`,
+    sisterSave:'📌 Salvar',sisterSaved:t=>`Salvo: ${t}`,
+    accTitle:'📖 O que são tamanhos equivalentes?',
+    accBody:'O volume da taça é o mesmo se mudar banda e taça juntas. Como um copo: largo e baixo ou estreito e alto — mesmo conteúdo.',
+    formaLabel:'Forma:',idealLabel:'Sutiã ideal:',
+    tipsTitle:'🛍️ Dicas de compra',
+    tips:'• Experimente sempre antes de tirar a etiqueta\n• Feche no primeiro gancho para começar\n• O bojo deve envolver todo o seio\n• Se o centro não toca o esterno, a taça é pequena\n• A banda deve ficar reta nas costas',
+    asymNote:'⚠️ Assimetria: escolha o tamanho pelo seio maior. Use enchimento no menor.',
+    fbGracias:'Obrigado pelo seu feedback! 💕',
+    reinit:'⟳ Começar de novo',
+    siluetaDisc:'Reconstrução aproximada · com base nas suas respostas',
+    siluetaLabel:'Sua silhueta aproximada',
+    flipLabel:'inverter lado maior',
+    perfilSaved:t=>`Salvo: ${t}`,
+    perfilLoaded:t=>`Perfil carregado: ${t}`,
+    unIn:'polegadas',
+    discHero:'⚠️ Tamanho de partida · Experimente também uma taça acima e abaixo',
+    discTitle:'Este é o seu tamanho de partida, não o definitivo',
+    discBody:'Não existe um padrão universal entre as marcas. Use este tamanho como ponto de partida e experimente sempre uma taça acima e uma abaixo antes de decidir.',
+    formas:{round:'Redondo',triangular:'Triangular',bell:'Campânula',asymmetric:'Assimétrico',wide:'Base larga'},
+    tipos:{balconette:'Balconete',full_underwire:'Cobertura total com bojo',push_up:'Push-up',full_coverage:'Cobertura total',removable_padding:'Enchimento removível'},
+    consejos:{balconette:'Realça o decote.',full_underwire:'Sustenta o volume inferior.',push_up:'Centraliza seios afastados.',full_coverage:'Excelente sustentação.',removable_padding:'Enchimento no lado menor.'},
+  },
+  ru:{
+    appSub:'Калькулятор размеров · 16 стран',
+    s0label:'Шаг 1/4 · Выбери страну',
+    s0btn:f=>`Продолжить с ${f} →`,s0sel:'Выбери страну для продолжения',
+    s1title:'📏 Обхват под грудью',s1desc:'Мерь сразу ПОД грудью · Горизонтально · Плотно без давления',
+    s1label:'📐 Обхват под грудью',s1ph:'Напр: 82',
+    s1err:'⚠️ Значение вне диапазона (55–130)',s1back:'← Страна',s1next:'Продолжить →',
+    s2title:'📏 Обхват груди',s2desc:'По ВЫСТУПАЮЩИМ точкам · Без бюстгальтера · Горизонтально',
+    s2label:'📐 Обхват груди',s2ph:'Напр: 98',
+    s2err:'⚠️ Обхват груди должен быть больше обхвата под грудью',s2back:'← Назад',s2next:'Вычислить →',
+    s2ok:d=>`✓ Разница: ${d} см`,
+    qstep:n=>`Вопрос ${n} из 4`,
+    q1:'Где больше объёма?',
+    q1o:['Вверху','Равномерно','Внизу'],q1e:['⬆️','↔️','⬇️'],q1v:['arriba','igual','abajo'],
+    q2:'Куда направлены соски?',
+    q2o:['В стороны','Вперёд','Вниз'],q2e:['↖↗','⬆','⬇'],q2v:['afuera','frente','abajo'],
+    q3:'Одинакового размера?',
+    q3o:['Одинаковые','Немного разные','Очень разные'],q3e:['⚖️','🔄','🔀'],q3v:['mismo','ligero','mucho'],
+    q4:'Какова ширина основания?',
+    q4o:['Узкое (далеко)','Среднее','Широкое (близко)'],q4e:['🔘','⚪','🔴'],q4v:['estrecha','media','ancha'],
+    s3back:'← Назад',
+    rSub:n=>`Твой размер в ${n}`,
+    rDiff:(c,p,d)=>`Под грудью: ${c}см · Грудь: ${p}см · Разница: ${d}см`,
+    eqTitle:'🌍 Международные эквиваленты',
+    sisterTitle:'👯‍♀️ Смежные размеры',sisterSub:'Одинаковый объём, другой обхват',
+    sisterD:d=>`Обхват ${d}`,
+    sisterSave:'📌 Сохр.',sisterSaved:t=>`Сохранено: ${t}`,
+    accTitle:'📖 Что такое смежные размеры?',
+    accBody:'Объём чашечки остаётся одинаковым, если одновременно менять обхват и чашечку.',
+    formaLabel:'Форма:',idealLabel:'Идеальный бюстгальтер:',
+    tipsTitle:'🛍️ Советы по покупке',
+    tips:'• Всегда примеряй перед покупкой\n• Застёгивай на первый крючок\n• Косточка должна обхватывать всю грудь\n• Если центр не прилегает — большая чашечка\n• Резинка должна быть горизонтальной',
+    asymNote:'⚠️ Заметная асимметрия: выбирай размер по большей груди.',
+    fbGracias:'Спасибо за отзыв! 💕',
+    reinit:'⟳ Начать заново',
+    siluetaDisc:'Приблизительная реконструкция · на основе ваших ответов',
+    siluetaLabel:'Приблизительный силуэт',
+    flipLabel:'сменить большую сторону',
+    perfilSaved:t=>`Сохранено: ${t}`,
+    perfilLoaded:t=>`Профиль загружен: ${t}`,
+    unIn:'дюймы',
+    discHero:'⚠️ Начальный размер · Попробуй также на чашку больше и меньше',
+    discTitle:'Это начальный размер, а не окончательный',
+    discBody:'Единого стандарта размеров бюстгальтеров не существует. Этот размер — лучшая отправная точка. Всегда примеряй на чашку больше и меньше перед покупкой.',
+    formas:{round:'Круглая',triangular:'Треугольная',bell:'Колоколообразная',asymmetric:'Асимметричная',wide:'Широкое основание'},
+    tipos:{balconette:'Балконет',full_underwire:'Полное прикрытие + косточки',push_up:'Пуш-ап',full_coverage:'Полное прикрытие',removable_padding:'Съёмные вкладыши'},
+    consejos:{balconette:'Подчёркивает декольте.',full_underwire:'Поддерживает нижний объём.',push_up:'Центрирует широко расставленную грудь.',full_coverage:'Отличная поддержка.',removable_padding:'Вкладыш на меньшей стороне.'},
+  },
+  cn:{
+    appSub:'胸罩尺码计算器 · 16个国家',
+    s0label:'第1步，共4步 · 选择你的国家',
+    s0btn:f=>`继续选择 ${f} →`,s0sel:'请选择一个国家继续',
+    s1title:'📏 下胸围',s1desc:'在胸部正下方测量 · 水平皮尺 · 贴身不压迫',
+    s1label:'📐 下胸围',s1ph:'例：82',
+    s1err:'⚠️ 测量值超出范围（55–130）',s1back:'← 国家',s1next:'继续 →',
+    s2title:'📏 上胸围',s2desc:'胸部最丰满处 · 不穿文胸 · 水平皮尺',
+    s2label:'📐 上胸围',s2ph:'例：98',
+    s2err:'⚠️ 上胸围必须大于下胸围',s2back:'← 返回',s2next:'计算尺码 →',
+    s2ok:d=>`✓ 差值：${d} cm`,
+    qstep:n=>`第 ${n} 题，共4题`,
+    q1:'你的胸部哪里更丰满？',
+    q1o:['上部','均匀','下部'],q1e:['⬆️','↔️','⬇️'],q1v:['arriba','igual','abajo'],
+    q2:'你的乳头朝向哪里？',
+    q2o:['两侧','正前方','向下'],q2e:['↖↗','⬆','⬇'],q2v:['afuera','frente','abajo'],
+    q3:'两侧大小相同吗？',
+    q3o:['相同','略有不同','差异很大'],q3e:['⚖️','🔄','🔀'],q3v:['mismo','ligero','mucho'],
+    q4:'胸部底部宽度？',
+    q4o:['窄（两侧分开）','中等','宽（靠近腋下）'],q4e:['🔘','⚪','🔴'],q4v:['estrecha','media','ancha'],
+    s3back:'← 返回',
+    rSub:n=>`你在${n}的尺码`,
+    rDiff:(c,p,d)=>`下胸围: ${c}cm · 上胸围: ${p}cm · 差值: ${d}cm`,
+    eqTitle:'🌍 国际尺码对照',
+    sisterTitle:'👯‍♀️ 等效尺码',sisterSub:'相同容量，不同围度',
+    sisterD:d=>`围度 ${d}`,
+    sisterSave:'📌 保存',sisterSaved:t=>`已保存: ${t}`,
+    accTitle:'📖 什么是等效尺码？',
+    accBody:'如果同时调整罩杯和围度，罩杯容量保持不变。就像容器一样：宽而浅或窄而深，容量相同。',
+    formaLabel:'胸型：',idealLabel:'推荐款式：',
+    tipsTitle:'🛍️ 购买建议',
+    tips:'• 购买前务必试穿\n• 从最松的钩扣开始扣\n• 钢圈应包围所有乳房组织\n• 如果中间部分不贴合，增大一个罩杯\n• 肩带应保持水平',
+    asymNote:'⚠️ 明显不对称：按较大侧选择尺码，在较小侧使用垫片。',
+    fbGracias:'感谢您的反馈！💕',
+    reinit:'⟳ 重新开始',
+    siluetaDisc:'近似重建 · 基于您的回答',
+    siluetaLabel:'你的大致轮廓',
+    flipLabel:'切换较大一侧',
+    perfilSaved:t=>`已保存: ${t}`,
+    perfilLoaded:t=>`已加载档案: ${t}`,
+    unIn:'英寸',
+    discHero:'⚠️ 参考尺码 · 请同时试穿大一罩杯和小一罩杯',
+    discTitle:'这是您的参考尺码，不是最终尺码',
+    discBody:'各品牌之间没有统一标准。此尺码是最佳起点，购买前请务必试穿大一罩杯和小一罩杯，找到最合适的尺码。',
+    formas:{round:'圆形',triangular:'三角形',bell:'钟形',asymmetric:'不对称',wide:'宽底'},
+    tipos:{balconette:'半罩杯',full_underwire:'全罩有钢圈',push_up:'聚拢型',full_coverage:'全罩',removable_padding:'可拆卸垫片型'},
+    consejos:{balconette:'突显事业线，适合圆润胸型。',full_underwire:'支撑并托起下部丰满的胸部。',push_up:'聚拢分散的胸部。',full_coverage:'出色的支撑力。',removable_padding:'在较小侧使用垫片。'},
+  },
+  jp:{
+    appSub:'ブラサイズ計算機 · 16カ国',
+    s0label:'ステップ1/4 · 国を選んでください',
+    s0btn:f=>`${f} で続ける →`,s0sel:'国を選択して続けてください',
+    s1title:'📏 アンダーバスト',s1desc:'バストの真下を測ります · 水平に · ぴったりと',
+    s1label:'📐 アンダーバスト',s1ph:'例：82',
+    s1err:'⚠️ 範囲外の値です（55〜130）',s1back:'← 国',s1next:'次へ →',
+    s2title:'📏 トップバスト',s2desc:'最も高い部分 · ブラなし · 水平に',
+    s2label:'📐 トップバスト',s2ph:'例：98',
+    s2err:'⚠️ バストはアンダーバストより大きくなければなりません',s2back:'← 戻る',s2next:'サイズを計算 →',
+    s2ok:d=>`✓ 差：${d} cm`,
+    qstep:n=>`質問 ${n}/4`,
+    q1:'ボリュームが多いのはどこ？',
+    q1o:['上','均一','下'],q1e:['⬆️','↔️','⬇️'],q1v:['arriba','igual','abajo'],
+    q2:'乳首はどちらを向いていますか？',
+    q2o:['外側','正面','下'],q2e:['↖↗','⬆','⬇'],q2v:['afuera','frente','abajo'],
+    q3:'同じサイズですか？',
+    q3o:['同じ','少し違う','かなり違う'],q3e:['⚖️','🔄','🔀'],q3v:['mismo','ligero','mucho'],
+    q4:'バストの根元の幅は？',
+    q4o:['狭い（離れている）','普通','広い（近い）'],q4e:['🔘','⚪','🔴'],q4v:['estrecha','media','ancha'],
+    s3back:'← 戻る',
+    rSub:n=>`${n}でのあなたのサイズ`,
+    rDiff:(c,p,d)=>`アンダー: ${c}cm · トップ: ${p}cm · 差: ${d}cm`,
+    eqTitle:'🌍 国際サイズ対応表',
+    sisterTitle:'👯‍♀️ 同等サイズ',sisterSub:'同じカップ容量、異なるバンド',
+    sisterD:d=>`バンド ${d}`,
+    sisterSave:'📌 保存',sisterSaved:t=>`保存済: ${t}`,
+    accTitle:'📖 同等サイズとは？',
+    accBody:'バンドとカップを同時に変えると、カップの容量は同じになります。',
+    formaLabel:'形状：',idealLabel:'おすすめブラ：',
+    tipsTitle:'🛍️ 購入アドバイス',
+    tips:'• 購入前に必ず試着する\n• 一番緩いフックから留める\n• ワイヤーは全てのバスト組織を包む\n• センターが浮く場合はカップアップ\n• バンドは水平に',
+    asymNote:'⚠️ 左右差が大きい：大きい方に合わせてサイズを選び、小さい方にパッドを使用。',
+    fbGracias:'フィードバックありがとう！💕',
+    reinit:'⟳ 最初からやり直す',
+    siluetaDisc:'おおよその再構成 · あなたの回答に基づく',
+    siluetaLabel:'おおよそのシルエット',
+    flipLabel:'大きい側を切り替える',
+    perfilSaved:t=>`保存済: ${t}`,
+    perfilLoaded:t=>`プロフィール読込済: ${t}`,
+    unIn:'インチ',
+    discHero:'⚠️ 参考サイズ · 1カップ上下も試着してください',
+    discTitle:'これは参考サイズです。最終的なサイズではありません',
+    discBody:'ブランドによってサイズ基準が異なります。このサイズを出発点として、購入前に必ず1カップ上と1カップ下も試着してください。',
+    formas:{round:'ラウンド型',triangular:'三角形',bell:'ベル型',asymmetric:'非対称',wide:'広い根元'},
+    tipos:{balconette:'バルコネット',full_underwire:'フルカバー+ワイヤー',push_up:'プッシュアップ',full_coverage:'フルカバー',removable_padding:'取り外しパッド付き'},
+    consejos:{balconette:'デコルテを強調。',full_underwire:'下部をサポートしリフトアップ。',push_up:'離れた胸を中央に集めます。',full_coverage:'優れたサポート力。',removable_padding:'小さい方にパッドを使用。'},
+  },
+  kr:{
+    appSub:'브라 사이즈 계산기 · 16개국',
+    s0label:'1단계/4 · 국가를 선택하세요',
+    s0btn:f=>`${f}로 계속하기 →`,s0sel:'계속하려면 국가를 선택하세요',
+    s1title:'📏 언더버스트',s1desc:'가슴 바로 아래를 수평으로 측정 · 꼭 맞게, 압박하지 않게',
+    s1label:'📐 언더버스트',s1ph:'예: 82',
+    s1err:'⚠️ 범위를 벗어난 값입니다 (55–130)',s1back:'← 국가',s1next:'계속 →',
+    s2title:'📏 버스트',s2desc:'가장 튀어나온 부분 · 브래지어 없이 · 수평으로',
+    s2label:'📐 버스트',s2ph:'예: 98',
+    s2err:'⚠️ 버스트는 언더버스트보다 커야 합니다',s2back:'← 뒤로',s2next:'사이즈 계산 →',
+    s2ok:d=>`✓ 차이: ${d} cm`,
+    qstep:n=>`질문 ${n}/4`,
+    q1:'볼륨이 더 많은 곳은?',
+    q1o:['위쪽','균일','아래쪽'],q1e:['⬆️','↔️','⬇️'],q1v:['arriba','igual','abajo'],
+    q2:'유두는 어느 방향을 향하나요?',
+    q2o:['바깥쪽','앞쪽','아래쪽'],q2e:['↖↗','⬆','⬇'],q2v:['afuera','frente','abajo'],
+    q3:'같은 사이즈인가요?',
+    q3o:['같음','약간 다름','많이 다름'],q3e:['⚖️','🔄','🔀'],q3v:['mismo','ligero','mucho'],
+    q4:'가슴 뿌리 너비는?',
+    q4o:['좁음 (벌어짐)','보통','넓음 (붙어있음)'],q4e:['🔘','⚪','🔴'],q4v:['estrecha','media','ancha'],
+    s3back:'← 뒤로',
+    rSub:n=>`${n}에서의 내 사이즈`,
+    rDiff:(c,p,d)=>`언더버스트: ${c}cm · 버스트: ${p}cm · 차이: ${d}cm`,
+    eqTitle:'🌍 국제 사이즈 대조표',
+    sisterTitle:'👯‍♀️ 동등 사이즈',sisterSub:'같은 컵 볼륨, 다른 밴드',
+    sisterD:d=>`밴드 ${d}`,
+    sisterSave:'📌 저장',sisterSaved:t=>`저장됨: ${t}`,
+    accTitle:'📖 동등 사이즈란?',
+    accBody:'밴드와 컵을 동시에 바꾸면 컵의 볼륨은 같게 유지됩니다.',
+    formaLabel:'모양:',idealLabel:'추천 브래지어:',
+    tipsTitle:'🛍️ 구매 팁',
+    tips:'• 항상 태그를 제거하기 전에 착용해보세요\n• 처음에는 가장 느슨한 후크에 채우세요\n• 와이어는 모든 가슴 조직을 감싸야 합니다\n• 중앙 부분이 뜨면 컵을 올리세요\n• 밴드는 수평으로 유지되어야 합니다',
+    asymNote:'⚠️ 눈에 띄는 비대칭: 큰 가슴을 기준으로 사이즈를 선택하고 작은 쪽에 패드를 사용하세요.',
+    fbGracias:'피드백 감사합니다! 💕',
+    reinit:'⟳ 다시 시작',
+    siluetaDisc:'대략적인 재구성 · 답변을 기반으로',
+    siluetaLabel:'대략적인 실루엣',
+    flipLabel:'큰 쪽 바꾸기',
+    perfilSaved:t=>`저장됨: ${t}`,
+    perfilLoaded:t=>`프로필 로드됨: ${t}`,
+    unIn:'인치',
+    discHero:'⚠️ 참고 사이즈 · 한 컵 위아래도 꼭 착용해보세요',
+    discTitle:'이것은 참고 사이즈입니다. 최종 사이즈가 아닙니다',
+    discBody:'브랜드마다 사이즈 기준이 다릅니다. 이 사이즈를 시작점으로 삼고, 구매 전에 반드시 한 컵 크고 작은 사이즈도 착용해보세요.',
+    formas:{round:'둥근형',triangular:'삼각형',bell:'종 모양',asymmetric:'비대칭',wide:'넓은 뿌리'},
+    tipos:{balconette:'발코네트',full_underwire:'풀커버+언더와이어',push_up:'푸시업',full_coverage:'풀커버',removable_padding:'착탈식 패딩'},
+    consejos:{balconette:'데콜테를 강조합니다.',full_underwire:'하부 볼륨을 지지하고 리프트합니다.',push_up:'벌어진 가슴을 중앙으로 모아줍니다.',full_coverage:'탁월한 지지력.',removable_padding:'작은 쪽에 패드를 사용하세요.'},
+  },
+};
+
+// ═══════════════════════════════════════════════════════════════
+// ESTADO
+// ═══════════════════════════════════════════════════════════════
+let paisCod=null, langKey='es', tr=T.es;
+let contCm=0, pechCm=0, unidad='cm';
+let asymFlipped=false; // false=dcha mayor (default), true=izda mayor
+let qa={q1:null,q2:null,q3:null,q4:null}, qIdx=0;
+
+const PREGUNTAS=['q1','q2','q3','q4'];
+function getPreg(k){
+  return{
+    title:tr[k],
+    opts:tr[`${k}o`],emj:tr[`${k}e`],vals:tr[`${k}v`]
+  };
+}
+
+// ═══════════════════════════════════════════════════════════════
+// FORMA
+// ═══════════════════════════════════════════════════════════════
+function detectaForma(){
+  const r=qa;
+  let tipoKey='balconette',formaKey='round';
+  let pts={balconette:0,full_underwire:0,push_up:0,removable_padding:0,full_coverage:0};
+  if(r.q1==='arriba'){pts.balconette++;formaKey='triangular';}
+  if(r.q1==='abajo'){pts.full_underwire++;formaKey='bell';}
+  if(r.q2==='afuera'){pts.push_up+=2;}
+  if(r.q2==='frente')pts.balconette++;
+  if(r.q2==='abajo')pts.full_coverage++;
+  if(r.q3==='ligero')pts.push_up++;
+  if(r.q3==='mucho'){pts.removable_padding+=2;formaKey='asymmetric';}
+  if(r.q3==='mismo')pts.balconette++;
+  if(r.q4==='ancha'){pts.full_coverage+=2;formaKey=formaKey==='bell'?'bell':'wide';}
+  if(r.q4==='estrecha')pts.balconette++;
+  tipoKey=Object.keys(pts).reduce((a,b)=>pts[a]>=pts[b]?a:b);
+  return{tipoKey,formaKey};
+}
+
+// ═══════════════════════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════════════════════
+function toast(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg;el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),2300);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// SHOW / HIDE
+// ═══════════════════════════════════════════════════════════════
+function showOnly(id){
+  ['s0','s1','s2','s3','s4'].forEach(s=>{
+    document.getElementById(s).style.display=s===id?'block':'none';
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// STEP 0: PAÍS
+// ═══════════════════════════════════════════════════════════════
+// REGIONES
+// ═══════════════════════════════════════════════════════════════
+const REGIONES = {
+  europa: { icon:'🌍', name:'Europa',    paises:['es','fr','de','it','pt','ru','uk'] },
+  america:{ icon:'🌎', name:'América',   paises:['us','ca','mx','br'] },
+  asia:   { icon:'🌏', name:'Asia',      paises:['cn','jp','kr','in'] },
+  oceania:{ icon:'🌊', name:'Oceanía',   paises:['au'] },
+};
+let regionActiva = null;
+
+function buildRegionSelector(){
+  const wrap = document.getElementById('regionSelector');
+  // Detectar región del país seleccionado
+  if(paisCod && !regionActiva){
+    for(const [rid, r] of Object.entries(REGIONES)){
+      if(r.paises.includes(paisCod)){ regionActiva=rid; break; }
+    }
+  }
+
+  let html = `<div class="region-tabs">`;
+  for(const [rid, r] of Object.entries(REGIONES)){
+    const activa = regionActiva===rid;
+    html += `<button class="region-tab${activa?' active':''}" data-rid="${rid}">
+      <span class="r-icon">${r.icon}</span>
+      <span class="r-name">${r.name}</span>
+    </button>`;
+  }
+  html += `</div>`;
+
+  // Países de cada región (solo la activa visible)
+  for(const [rid, r] of Object.entries(REGIONES)){
+    const isOpen = regionActiva===rid;
+    html += `<div class="region-paises${isOpen?' open':''}" data-rpaises="${rid}">`;
+    for(const cod of r.paises){
+      const p = PAISES[cod];
+      if(!p) continue;
+      html += `<div class="pais-tile${paisCod===cod?' sel':''}" data-cod="${cod}">
+        <div class="flag">${p.flag}</div>
+        <div class="pnombre">${p.nombre}</div>
+      </div>`;
+    }
+    html += `</div>`;
+  }
+
+  wrap.innerHTML = html;
+
+  // Eventos tabs de región
+  wrap.querySelectorAll('.region-tab').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      const rid = btn.dataset.rid;
+      regionActiva = regionActiva===rid ? null : rid; // toggle
+      buildRegionSelector();
+    });
+  });
+
+  // Eventos tiles de país
+  wrap.querySelectorAll('.pais-tile').forEach(tile=>{
+    tile.addEventListener('click',()=>{
+      paisCod = tile.dataset.cod;
+      langKey = PAISES[paisCod].lang;
+      tr = T[langKey]||T.es;
+      buildRegionSelector();
+      applyS0Lang();
+      const nota = PAISES[paisCod].nota;
+      const notaEl = document.getElementById('notaPais');
+      if(nota){ notaEl.style.display='block'; notaEl.textContent='ℹ️ '+nota; }
+      else notaEl.style.display='none';
+    });
+  });
+}
+function applyS0Lang(){
+  document.getElementById('appSub').textContent=tr.appSub;
+  document.getElementById('s0label').textContent=tr.s0label;
+  const btn=document.getElementById('s0btn');
+  if(paisCod){
+    btn.disabled=false;
+    btn.textContent=tr.s0btn(PAISES[paisCod].flag+' '+PAISES[paisCod].nombre);
+  }else{
+    btn.disabled=true;
+    btn.textContent=tr.s0sel;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// APPLY LANG TO STEPS 1/2/3
+// ═══════════════════════════════════════════════════════════════
+function applyS1Lang(){
+  document.getElementById('s1title').textContent=tr.s1title;
+  document.getElementById('s1desc').textContent=tr.s1desc;
+  const un=PAISES[paisCod].un||'cm';
+  document.getElementById('s1label2').textContent=`${tr.s1label} (${unidad==='in'?tr.unIn:un}):`;
+  document.getElementById('contIn').placeholder=tr.s1ph;
+  document.getElementById('s1back').textContent='← '+tr.s1back.replace('←','').trim();
+  document.getElementById('s1next').textContent=tr.s1next;
+}
+function applyS2Lang(){
+  document.getElementById('s2title').textContent=tr.s2title;
+  document.getElementById('s2desc').textContent=tr.s2desc;
+  const un=PAISES[paisCod].un||'cm';
+  document.getElementById('s2label').textContent=`${tr.s2label} (${unidad==='in'?tr.unIn:un}):`;
+  document.getElementById('pechIn').placeholder=tr.s2ph;
+  document.getElementById('s2back').textContent='← '+tr.s2back.replace('←','').trim();
+  document.getElementById('s2next').textContent=tr.s2next;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// SVG DIAGRAMAS — geometría matemáticamente correcta
+// ═══════════════════════════════════════════════════════════════
+function getSvgForQuestion(idx, labels){
+  const l0=labels?.[0]||'', l1=labels?.[1]||'', l2=labels?.[2]||'';
+  const P='#FF69B4', PL='#FFB6C1', PD='#FF1493', F='#FFE4EF', LN='#999';
+  const ff=`font-family="system-ui,-apple-system,sans-serif"`;
+
+  // ── Flecha: línea + punta desde (x1,y1) a (x2,y2) ─────────────
+  // hl = longitud de la punta, ha = semi-ángulo de apertura (rad)
+  const arrow=(x1,y1,x2,y2,hl=6.5,ha=0.42)=>{
+    const dx=x2-x1, dy=y2-y1, L=Math.sqrt(dx*dx+dy*dy);
+    if(L<1) return '';
+    const th=Math.atan2(dy,dx);
+    const h1x=(x2-hl*Math.cos(th-ha)).toFixed(1), h1y=(y2-hl*Math.sin(th-ha)).toFixed(1);
+    const h2x=(x2-hl*Math.cos(th+ha)).toFixed(1), h2y=(y2-hl*Math.sin(th+ha)).toFixed(1);
+    return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"
+      stroke="${PD}" stroke-width="2.5" stroke-linecap="round"/>
+<polyline points="${h1x},${h1y} ${x2.toFixed(1)},${y2.toFixed(1)} ${h2x},${h2y}"
+      fill="none" stroke="${PD}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  };
+
+  // ── Vista frontal del torso: trapecio + línea esternal ─────────
+  // Usado en Q2 y Q4. Coordenadas locales 0-100×0-100.
+  const torsoFront=
+    `<path d="M6,16 Q12,8 50,8 Q88,8 94,16 L90,80 Q50,88 10,80 Z"
+      fill="#FFF5F8" stroke="#FFD0E0" stroke-width="1.2" opacity="0.65"/>
+<line x1="50" y1="12" x2="50" y2="76"
+      stroke="#FFE4E9" stroke-width="1" stroke-dasharray="3,2"/>`;
+
+  // ══════════════════════════════════════════════════════════════
+  // Q1 — perfil lateral, distribución del volumen
+  //
+  // Las tres siluetas se construyen con curvas de Bézier cúbicas
+  // en sistema de coordenadas local (panel 106×96 px):
+  //   - Pared torácica: línea vertical en x=14
+  //   - Surco submamario (IMF): unión en (14,y_imf)
+  //   - Ápex/pezón: punto más proyectado, varía por forma
+  //
+  // Panel 1 – polo superior lleno:
+  //   ápex alto (72,36); ctrl1 (14,3) tira arriba, ctrl2 (72,5)
+  //   → polo superior muy convexo, por encima de la línea media
+  //
+  // Panel 2 – redondo/uniforme:
+  //   ápex medio (72,46); distribución simétrica
+  //
+  // Panel 3 – polo inferior lleno (ptosis):
+  //   ápex bajo (70,60); polo superior plano + descenso pronunciado
+  //
+  // El gradiente (objectBoundingBox) comunica dónde está la masa.
+  // ══════════════════════════════════════════════════════════════
+  if(idx===0){
+    // Pared torácica + IMF reutilizables
+    const wall=(y1,y2)=>`<line x1="14" y1="${y1}" x2="14" y2="${y2}"
+      stroke="${PL}" stroke-width="2.2" stroke-linecap="round"/>`;
+    const imf =(y)    =>`<path d="M14,${y} Q22,${y+4} 30,${y+4}"
+      fill="none" stroke="${PL}" stroke-width="2.2" stroke-linecap="round"/>`;
+    // Línea de referencia ecuatorial (30% opacidad, no distrae)
+    const mid =(y)    =>`<line x1="8" y1="${y}" x2="78" y2="${y}"
+      stroke="${PD}" stroke-width="0.8" stroke-dasharray="3,3" opacity="0.30"/>`;
+
+    return `<svg width="100%" viewBox="0 0 321 106" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <!-- Degradado masa arriba: intenso en top, se desvanece abajo -->
+  <linearGradient id="gUp" x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox">
+    <stop offset="0%"   stop-color="${PD}" stop-opacity="0.55"/>
+    <stop offset="55%"  stop-color="${P}"  stop-opacity="0.22"/>
+    <stop offset="100%" stop-color="${PL}" stop-opacity="0.06"/>
+  </linearGradient>
+  <!-- Degradado uniforme: opacidad constante -->
+  <linearGradient id="gMid" x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox">
+    <stop offset="0%"   stop-color="${P}" stop-opacity="0.28"/>
+    <stop offset="100%" stop-color="${P}" stop-opacity="0.28"/>
+  </linearGradient>
+  <!-- Degradado masa abajo: se intensifica en bottom -->
+  <linearGradient id="gDown" x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox">
+    <stop offset="0%"   stop-color="${PL}" stop-opacity="0.06"/>
+    <stop offset="45%"  stop-color="${P}"  stop-opacity="0.22"/>
+    <stop offset="100%" stop-color="${PD}" stop-opacity="0.55"/>
+  </linearGradient>
+</defs>
+
+<!-- ─ PANEL 1: POLO SUPERIOR LLENO ─ -->
+<!-- Bézier segmento superior: M(14,20) C(14,3)(72,5)(72,36)
+     El ctrl1 (14,3) tira el inicio hacia arriba → polo superior
+     muy convexo. El ctrl2 (72,5) mantiene la proyección alta.
+     Punto medio t=0.5 ≈ (43,10): máxima concavidad hacia arriba. -->
+<g transform="translate(2,4)">
+  ${wall(18,72)} ${imf(72)} ${mid(46)}
+  <path d="M14,20 C14,3 72,5 72,36 C72,58 36,76 14,72"
+        fill="url(#gUp)" stroke="${P}" stroke-width="2" stroke-linejoin="round"/>
+  <circle cx="72" cy="36" r="3.5" fill="${PD}" opacity="0.85"/>
+  <text x="44" y="97" text-anchor="middle" font-size="10"
+        fill="${LN}" font-weight="600" ${ff}>${l0}</text>
+</g>
+<line x1="107" y1="2" x2="107" y2="100" stroke="#FFE4E9" stroke-width="1"/>
+
+<!-- ─ PANEL 2: REDONDO / UNIFORME ─ -->
+<!-- Bézier: M(14,26) C(14,8)(72,14)(72,46) C(72,66)(38,78)(14,72)
+     Polos superior e inferior simétricos.
+     Punto medio t=0.5 ≈ (43,17): distribución equilibrada. -->
+<g transform="translate(109,4)">
+  ${wall(24,72)} ${imf(72)}
+  <path d="M14,26 C14,8 72,14 72,46 C72,66 38,78 14,72"
+        fill="url(#gMid)" stroke="${P}" stroke-width="2" stroke-linejoin="round"/>
+  <circle cx="72" cy="46" r="3.5" fill="${PD}" opacity="0.85"/>
+  <text x="44" y="97" text-anchor="middle" font-size="10"
+        fill="${LN}" font-weight="600" ${ff}>${l1}</text>
+</g>
+<line x1="214" y1="2" x2="214" y2="100" stroke="#FFE4E9" stroke-width="1"/>
+
+<!-- ─ PANEL 3: POLO INFERIOR LLENO (ptosis) ─ -->
+<!-- Segmento 1 (polo sup plano): M(14,32) C(14,26)(40,20)(52,30)
+     Punto medio ≈ (28,25): poca proyección superior.
+     Segmento 2 (descenso): C(64,40)(72,56)(70,68)
+     Punto medio ≈ (66,48): proyección máxima inferior.
+     Segmento 3 (IMF): C(66,78)(36,80)(14,76) → vuelve a la pared. -->
+<g transform="translate(216,4)">
+  ${wall(28,76)} ${imf(76)} ${mid(50)}
+  <path d="M14,32 C14,26 40,20 52,30 C64,40 72,56 70,68 C66,78 36,80 14,76"
+        fill="url(#gDown)" stroke="${P}" stroke-width="2" stroke-linejoin="round"/>
+  <circle cx="70" cy="60" r="3.5" fill="${PD}" opacity="0.85"/>
+  <text x="44" y="97" text-anchor="middle" font-size="10"
+        fill="${LN}" font-weight="600" ${ff}>${l2}</text>
+</g>
+</svg>`;
+  }
+
+  // ══════════════════════════════════════════════════════════════
+  // Q2 — vista frontal, dirección del pezón
+  //
+  // Vista frontal (torso esquemático) con dos círculos de senos.
+  // Cada panel muestra la misma anatomía + indicador de dirección:
+  //   Panel 1 "Afuera":   flechas → ← apuntando hacia las axilas
+  //   Panel 2 "Al frente": diana (⊙) = perpendicular al torso
+  //   Panel 3 "Abajo":    flechas ↓↓ desde la base de cada seno
+  //
+  // Las flechas parten del borde externo del círculo (no del centro)
+  // para mayor claridad visual.
+  // ══════════════════════════════════════════════════════════════
+  if(idx===1){
+    const bY=44, bR=18, lCx=30, rCx=70;
+    const breasts=
+      `<circle cx="${lCx}" cy="${bY}" r="${bR}" fill="${F}" stroke="${P}" stroke-width="1.8"/>
+<circle cx="${rCx}" cy="${bY}" r="${bR}" fill="${F}" stroke="${P}" stroke-width="1.8"/>`;
+
+    // Panel 1: Afuera — seno izquierdo: flecha hacia la izquierda
+    //                   seno derecho:   flecha hacia la derecha
+    // Flechas parten del borde externo del círculo (borde - 1px)
+    const p1=`${torsoFront}${breasts}
+${arrow(lCx-bR+1, bY, 4,        bY)}
+${arrow(rCx+bR-1, bY, 96,       bY)}
+<text x="50" y="97" text-anchor="middle" font-size="10"
+      fill="${LN}" font-weight="600" ${ff}>${l0}</text>`;
+
+    // Panel 2: Al frente — diana concéntrica (⊙)
+    // Círculo externo + punto central = proyección hacia el observador
+    const p2=`${torsoFront}${breasts}
+<circle cx="${lCx}" cy="${bY}" r="7.5" fill="none" stroke="${PD}" stroke-width="1.8" opacity="0.65"/>
+<circle cx="${lCx}" cy="${bY}" r="2.8" fill="${PD}" opacity="0.88"/>
+<circle cx="${rCx}" cy="${bY}" r="7.5" fill="none" stroke="${PD}" stroke-width="1.8" opacity="0.65"/>
+<circle cx="${rCx}" cy="${bY}" r="2.8" fill="${PD}" opacity="0.88"/>
+<text x="50" y="97" text-anchor="middle" font-size="10"
+      fill="${LN}" font-weight="600" ${ff}>${l1}</text>`;
+
+    // Panel 3: Abajo — flechas desde la base inferior de cada círculo
+    const p3=`${torsoFront}${breasts}
+${arrow(lCx, bY+bR-1, lCx, bY+bR+13)}
+${arrow(rCx, bY+bR-1, rCx, bY+bR+13)}
+<text x="50" y="97" text-anchor="middle" font-size="10"
+      fill="${LN}" font-weight="600" ${ff}>${l2}</text>`;
+
+    return `<svg width="100%" viewBox="0 0 321 106" xmlns="http://www.w3.org/2000/svg">
+<g transform="translate(2,4)">${p1}</g>
+<line x1="107" y1="2" x2="107" y2="100" stroke="#FFE4E9" stroke-width="1"/>
+<g transform="translate(109,4)">${p2}</g>
+<line x1="214" y1="2" x2="214" y2="100" stroke="#FFE4E9" stroke-width="1"/>
+<g transform="translate(216,4)">${p3}</g>
+</svg>`;
+  }
+
+  // Q3: sin diagrama (pregunta auto-explicativa)
+  if(idx===2) return '';
+
+  // ══════════════════════════════════════════════════════════════
+  // Q4 — vista frontal, anchura de la base mamaria
+  //
+  // Tres paneles con el mismo torso esquemático.
+  // Los círculos representan los senos; su separación refleja
+  // la distancia entre las bases mamarias:
+  //
+  //   Estrecha: lCx=24 rCx=76 r=18 → gap=16px (separación clara)
+  //   Media:    lCx=28 rCx=72 r=19 → gap= 6px (próximos)
+  //   Ancha:    lCx=33 rCx=67 r=21 → gap=-8px (solapamiento)
+  //
+  // El indicador de gap (línea discontinua entre bordes internos)
+  // refuerza visualmente la separación cuando existe.
+  // Cuando hay solapamiento, los círculos se superponen mostrando
+  // que las bases se tocan en la línea media.
+  // ══════════════════════════════════════════════════════════════
+  if(idx===3){
+    const bY=44;
+    const renderQ4=(lCx,rCx,bR,lbl)=>{
+      // Borde interno de cada círculo
+      const gX1=lCx+bR, gX2=rCx-bR;
+      // Indicador de gap: solo si los círculos no se solapan
+      const gapEl = gX2>gX1+3
+        ? `<line x1="${gX1+1}" y1="${bY}" x2="${gX2-1}" y2="${bY}"
+            stroke="${PD}" stroke-width="1.2" stroke-dasharray="2,2" opacity="0.5"/>
+           <circle cx="${((gX1+gX2)/2).toFixed(1)}" cy="${bY}" r="1.5"
+            fill="${PD}" opacity="0.45"/>`
+        : '';
+      return `${torsoFront}
+<circle cx="${lCx}" cy="${bY}" r="${bR}" fill="${F}" stroke="${P}" stroke-width="1.8"/>
+<circle cx="${rCx}" cy="${bY}" r="${bR}" fill="${F}" stroke="${P}" stroke-width="1.8"/>
+<circle cx="${lCx}" cy="${bY}" r="2.5" fill="${PD}" opacity="0.72"/>
+<circle cx="${rCx}" cy="${bY}" r="2.5" fill="${PD}" opacity="0.72"/>
+${gapEl}
+<text x="50" y="97" text-anchor="middle" font-size="10"
+      fill="${LN}" font-weight="600" ${ff}>${lbl}</text>`;
+    };
+
+    return `<svg width="100%" viewBox="0 0 321 106" xmlns="http://www.w3.org/2000/svg">
+<g transform="translate(2,4)">${renderQ4(24,76,18,l0)}</g>
+<line x1="107" y1="2" x2="107" y2="100" stroke="#FFE4E9" stroke-width="1"/>
+<g transform="translate(109,4)">${renderQ4(28,72,19,l1)}</g>
+<line x1="214" y1="2" x2="214" y2="100" stroke="#FFE4E9" stroke-width="1"/>
+<g transform="translate(216,4)">${renderQ4(33,67,21,l2)}</g>
+</svg>`;
+  }
+
+  return '';
+}
+
+
+// ═══════════════════════════════════════════════════════════════
+// STEP 3: FORMA
+// ═══════════════════════════════════════════════════════════════
+function renderPregunta(){
+  const k=PREGUNTAS[qIdx];
+  const p=getPreg(k);
+  document.getElementById('qstep').textContent=tr.qstep(qIdx+1);
+  document.getElementById('qtitle').textContent=p.title;
+  // subprogreso
+  document.querySelectorAll('.subprogress-bar').forEach((b,i)=>{
+    b.classList.toggle('active',i<=qIdx);
+  });
+  // SVG diagrama
+  const svgEl=document.getElementById('qsvg');
+  const svgHtml=getSvgForQuestion(qIdx, p.opts);
+  if(svgHtml){ svgEl.style.display='block'; svgEl.innerHTML=svgHtml; }
+  else svgEl.style.display='none';
+
+  const optEl=document.getElementById('qoptions');
+  optEl.innerHTML=p.opts.map((label,i)=>`
+    <div class="opt${qa[k]===p.vals[i]?' sel':''}" data-val="${p.vals[i]}">
+      <span class="emoji">${p.emj[i]}</span>
+      <span class="label">${label}</span>
+    </div>`).join('');
+  optEl.querySelectorAll('.opt').forEach(o=>{
+    o.addEventListener('click',()=>{
+      qa[k]=o.dataset.val;
+      setTimeout(()=>{
+        if(qIdx<3){qIdx++;renderPregunta();}
+        else mostrarResultado();
+      },200);
+    });
+  });
+  document.getElementById('s3back').textContent=tr.s3back;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// SILUETA RESULTADO — perfil lateral
+// ═══════════════════════════════════════════════════════════════
+function buildResultSilhouette(qa){
+  const P='#FF69B4', PL='#FFB6C1', PD='#FF1493';
+
+  // Perfil según Q1
+  let path,apexX,apexY,wallY1,wallY2,imfY,gradId,midY;
+  if(qa.q1==='arriba'){
+    path='M14,20 C14,3 72,5 72,36 C72,58 36,76 14,72';
+    apexX=72;apexY=36;wallY1=18;wallY2=72;imfY=72;gradId='gRup';midY=46;
+  } else if(qa.q1==='abajo'){
+    path='M14,32 C14,26 40,20 52,30 C64,40 72,56 70,68 C66,78 36,80 14,76';
+    apexX=70;apexY=60;wallY1=28;wallY2=76;imfY=76;gradId='gRdown';midY=50;
+  } else {
+    path='M14,26 C14,8 72,14 72,46 C72,66 38,78 14,72';
+    apexX=72;apexY=46;wallY1=24;wallY2=72;imfY=72;gradId='gRmid';midY=46;
+  }
+
+  // ── Pezón: areola (anillo) + punto central + indicador Q2 ────
+  // Areola: círculo relleno suave con borde, radio 6.5
+  const areola=`<circle cx="${apexX}" cy="${apexY}" r="6.5"
+    fill="${PL}" opacity="0.30" stroke="${P}" stroke-width="1.4"/>`;
+  // Punto pezón
+  const nippleDot=`<circle cx="${apexX}" cy="${apexY}" r="2.5"
+    fill="${PD}" opacity="0.90"/>`;
+
+  let q2svg='';
+  if(qa.q2==='frente'){
+    // Segundo anillo exterior = apunta hacia el observador (⊙)
+    q2svg=areola
+      +`<circle cx="${apexX}" cy="${apexY}" r="11"
+          fill="none" stroke="${PD}" stroke-width="1.4" opacity="0.50"/>`
+      +nippleDot;
+  } else {
+    // Flecha desde el pezón, con areola visible debajo
+    const angle=(qa.q2==='abajo')?0.85:-0.55;
+    const L=16,hl=6.5,ha=0.42;
+    const ex=(apexX+L*Math.cos(angle)).toFixed(1);
+    const ey=(apexY+L*Math.sin(angle)).toFixed(1);
+    const h1x=(apexX+L*Math.cos(angle)-hl*Math.cos(angle-ha)).toFixed(1);
+    const h1y=(apexY+L*Math.sin(angle)-hl*Math.sin(angle-ha)).toFixed(1);
+    const h2x=(apexX+L*Math.cos(angle)-hl*Math.cos(angle+ha)).toFixed(1);
+    const h2y=(apexY+L*Math.sin(angle)-hl*Math.sin(angle+ha)).toFixed(1);
+    q2svg=areola+nippleDot
+      +`<line x1="${apexX}" y1="${apexY}" x2="${ex}" y2="${ey}"
+          stroke="${PD}" stroke-width="2.2" stroke-linecap="round"/>
+<polyline points="${h1x},${h1y} ${ex},${ey} ${h2x},${h2y}"
+          fill="none" stroke="${PD}" stroke-width="2.2"
+          stroke-linecap="round" stroke-linejoin="round"/>`;
+  }
+
+  const wall=`<line x1="14" y1="${wallY1}" x2="14" y2="${wallY2}"
+    stroke="${PL}" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M14,${imfY} Q22,${imfY+4} 30,${imfY+4}"
+    fill="none" stroke="${PL}" stroke-width="2.2" stroke-linecap="round"/>`;
+  const mid=`<line x1="8" y1="${midY}" x2="78" y2="${midY}"
+    stroke="${PD}" stroke-width="0.7" stroke-dasharray="3,3" opacity="0.22"/>`;
+
+  return `<svg height="130" viewBox="0 0 86 92"
+    xmlns="http://www.w3.org/2000/svg" style="display:block;margin:0 auto">
+<defs>
+  <linearGradient id="gRup" x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox">
+    <stop offset="0%"   stop-color="${PD}" stop-opacity="0.55"/>
+    <stop offset="55%"  stop-color="${P}"  stop-opacity="0.22"/>
+    <stop offset="100%" stop-color="${PL}" stop-opacity="0.06"/>
+  </linearGradient>
+  <linearGradient id="gRmid" x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox">
+    <stop offset="0%"   stop-color="${P}" stop-opacity="0.28"/>
+    <stop offset="100%" stop-color="${P}" stop-opacity="0.28"/>
+  </linearGradient>
+  <linearGradient id="gRdown" x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox">
+    <stop offset="0%"   stop-color="${PL}" stop-opacity="0.06"/>
+    <stop offset="45%"  stop-color="${P}"  stop-opacity="0.22"/>
+    <stop offset="100%" stop-color="${PD}" stop-opacity="0.55"/>
+  </linearGradient>
+</defs>
+${wall}${mid}
+<path d="${path}" fill="url(#${gradId})" stroke="${P}"
+    stroke-width="2" stroke-linejoin="round"/>
+${q2svg}
+</svg>`;
+}
+
+
+// ═══════════════════════════════════════════════════════════════
+// VISTA FRONTAL RESULTADO
+// flipped=false → dcha mayor (default estadístico)
+// flipped=true  → izda mayor
+// ═══════════════════════════════════════════════════════════════
+function buildResultFrontView(qa, flipped){
+  const P='#FF69B4', PL='#FFB6C1', PD='#FF1493', F='#FFE4EF', LN='#bbb';
+  const ff='font-family="system-ui,-apple-system,sans-serif"';
+
+  // Q4: separación base
+  let lCx=29,rCx=71,bR=19;
+  if(qa.q4==='estrecha'){lCx=25;rCx=75;bR=18;}
+  if(qa.q4==='ancha')   {lCx=33;rCx=67;bR=21;}
+  const bY=46;
+
+  // Q3: asimetría — qué lado es mayor
+  let lR=bR, rR=bR;
+  if(qa.q3!=='mismo'){
+    const extra=qa.q3==='mucho'?5:2;
+    if(flipped){lR=bR+extra;}
+    else       {rR=bR+extra;}
+  }
+
+  // Torso
+  const torso=`<path d="M6,16 Q12,8 50,8 Q88,8 94,16 L90,80 Q50,88 10,80 Z"
+    fill="#FFF5F8" stroke="#FFD0E0" stroke-width="1.2" opacity="0.65"/>
+<line x1="50" y1="12" x2="50" y2="76"
+    stroke="#FFE4E9" stroke-width="1" stroke-dasharray="3,2"/>`;
+
+  // Círculos mamarios — el mayor con borde más grueso
+  const circles=`<circle cx="${lCx}" cy="${bY}" r="${lR}"
+    fill="${F}" stroke="${P}" stroke-width="${lR>rR?2.2:1.8}"/>
+<circle cx="${rCx}" cy="${bY}" r="${rR}"
+    fill="${F}" stroke="${P}" stroke-width="${rR>lR?2.2:1.8}"/>`;
+
+  // ── Pezón: areola (anillo) + punto central para cada seno ────
+  const nipplePair=(cx,r)=>{
+    const ar=Math.min(r*0.38,7); // radio areola: ~38% del radio del seno
+    return `<circle cx="${cx}" cy="${bY}" r="${ar.toFixed(1)}"
+      fill="${PL}" opacity="0.32" stroke="${P}" stroke-width="1.1"/>
+<circle cx="${cx}" cy="${bY}" r="2.4" fill="${PD}" opacity="0.88"/>`;
+  };
+
+  // ── Q2: indicador de dirección sobre cada pezón ──────────────
+  const arrowFn=(x1,y1,x2,y2)=>{
+    const dx=x2-x1,dy=y2-y1,L=Math.sqrt(dx*dx+dy*dy);
+    if(L<1)return'';
+    const th=Math.atan2(dy,dx),hl=6,ha=0.42;
+    const h1x=(x2-hl*Math.cos(th-ha)).toFixed(1),h1y=(y2-hl*Math.sin(th-ha)).toFixed(1);
+    const h2x=(x2-hl*Math.cos(th+ha)).toFixed(1),h2y=(y2-hl*Math.sin(th+ha)).toFixed(1);
+    return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}"
+        x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"
+        stroke="${PD}" stroke-width="2.2" stroke-linecap="round"/>
+<polyline points="${h1x},${h1y} ${x2.toFixed(1)},${y2.toFixed(1)} ${h2x},${h2y}"
+        fill="none" stroke="${PD}" stroke-width="2.2"
+        stroke-linecap="round" stroke-linejoin="round"/>`;
+  };
+
+  let q2svg='';
+  if(qa.q2==='frente'){
+    // Segundo anillo exterior en ambos senos
+    q2svg=`<circle cx="${lCx}" cy="${bY}" r="${(Math.min(lR*0.38,7)+5).toFixed(1)}"
+        fill="none" stroke="${PD}" stroke-width="1.5" opacity="0.55"/>
+<circle cx="${rCx}" cy="${bY}" r="${(Math.min(rR*0.38,7)+5).toFixed(1)}"
+        fill="none" stroke="${PD}" stroke-width="1.5" opacity="0.55"/>`;
+  } else if(qa.q2==='abajo'){
+    q2svg=arrowFn(lCx,bY+lR-1,lCx,bY+lR+12)
+         +arrowFn(rCx,bY+rR-1,rCx,bY+rR+12);
+  } else {
+    // Afuera: flechas laterales
+    q2svg=arrowFn(lCx-lR+1,bY,4,bY)+arrowFn(rCx+rR-1,bY,96,bY);
+  }
+
+  // ── Etiquetas laterales + indicador de lado mayor ────────────
+  const isAsym=qa.q3!=='mismo';
+  const lMayor=isAsym&&flipped, rMayor=isAsym&&!flipped;
+  const labels=isAsym?`
+<text x="${lCx}" y="${bY+lR+14}" text-anchor="middle" font-size="8.5"
+    fill="${lMayor?PD:LN}" font-weight="${lMayor?700:400}" ${ff}>
+    ${lMayor?'mayor ':''}izq.</text>
+<text x="${rCx}" y="${bY+rR+14}" text-anchor="middle" font-size="8.5"
+    fill="${rMayor?PD:LN}" font-weight="${rMayor?700:400}" ${ff}>
+    dch.${rMayor?' mayor':''}</text>`
+  :``;
+
+  // Gap indicator
+  const gX1=lCx+lR,gX2=rCx-rR;
+  const gapSvg=(gX2>gX1+4)
+    ?`<line x1="${gX1+1}" y1="${bY}" x2="${gX2-1}" y2="${bY}"
+        stroke="${PD}" stroke-width="1" stroke-dasharray="2,2" opacity="0.35"/>
+<circle cx="${((gX1+gX2)/2).toFixed(0)}" cy="${bY}" r="1.5"
+        fill="${PD}" opacity="0.30"/>`:'' ;
+
+  return `<svg height="130" viewBox="0 0 100 100"
+    xmlns="http://www.w3.org/2000/svg" style="display:block;margin:0 auto">
+${torso}${circles}${nipplePair(lCx,lR)}${nipplePair(rCx,rR)}${q2svg}${gapSvg}${labels}
+</svg>`;
+}
+  const P='#FF69B4', PL='#FFB6C1', PD='#FF1493', F='#FFE4EF';
+
+// ═══════════════════════════════════════════════════════════════
+// RESULTADO
+// ═══════════════════════════════════════════════════════════════
+function mostrarResultado(){
+  const talla=getTalla(paisCod,contCm,pechCm);
+  const {tipoKey,formaKey}=detectaForma();
+  const sisters=getSisters(paisCod,contCm,pechCm);
+
+  // Hero
+  document.getElementById('r-sub').textContent=tr.rSub(PAISES[paisCod].nombre);
+  document.getElementById('r-talla').textContent=talla;
+  document.getElementById('r-diff').textContent=tr.rDiff(contCm.toFixed(0),pechCm.toFixed(0),(pechCm-contCm).toFixed(0));
+
+  // Disclaimer inline (dentro del hero, visible de inmediato)
+  document.getElementById('r-disc-hero').textContent=tr.discHero||'⚠️ Talla de partida · Prueba también una copa arriba y una abajo';
+
+  // Disclaimer principal (tarjeta destacada)
+  document.getElementById('r-disc-title').textContent=tr.discTitle||'Esta es tu talla de partida, no tu talla definitiva';
+  document.getElementById('r-disc-body').textContent=tr.discBody||'Los fabricantes no tienen un estándar universal. Prueba siempre una copa por encima y una por debajo.';
+
+  // Equivalencias
+  const eqEl=document.getElementById('r-eq');
+  eqEl.innerHTML=`<div style="font-weight:800;font-size:12px;margin-bottom:8px;text-transform:uppercase;letter-spacing:1px">${tr.eqTitle}</div>`
+    +Object.entries(PAISES).map(([cod,p])=>`
+      <div class="eq-row">
+        <span>${p.flag} ${p.nombre}</span>
+        <span class="eq-talla${cod===paisCod?' hl':''}">${getTalla(cod,contCm,pechCm)}</span>
+      </div>`).join('');
+
+  // Sisters
+  if(sisters.length){
+    document.getElementById('r-sister').style.display='block';
+    document.getElementById('r-sister-title').textContent=tr.sisterTitle;
+    document.getElementById('r-sister-sub').textContent=tr.sisterSub;
+    document.getElementById('r-sister-rows').innerHTML=sisters.map(s=>`
+      <div class="sister-row">
+        <span><strong>${s.talla}</strong> &nbsp; <span style="color:#aaa;font-size:11px">${tr.sisterD(s.desc)}</span></span>
+        <button class="sister-chip" data-t="${s.talla}">${tr.sisterSave}</button>
+      </div>`).join('');
+    document.querySelectorAll('.sister-chip').forEach(btn=>{
+      btn.addEventListener('click',()=>{
+        localStorage.setItem('braFitAlt',btn.dataset.t);
+        toast(tr.sisterSaved(btn.dataset.t));
+      });
+    });
+  }else{
+    document.getElementById('r-sister').style.display='none';
+  }
+
+  // Accordion
+  document.getElementById('r-acc-title').textContent=tr.accTitle;
+  document.getElementById('r-acc-body').textContent=tr.accBody;
+
+  // Recomendación
+  const formaLabel=tr.formas[formaKey]||formaKey;
+  const tipoLabel=tr.tipos[tipoKey]||tipoKey;
+  const consejo=tr.consejos[tipoKey]||'';
+  document.getElementById('r-recom').innerHTML=`
+    <strong>${tr.formaLabel}</strong> ${formaLabel}<br><br>
+    <strong>${tr.idealLabel}</strong> ${tipoLabel}<br><br>
+    💡 ${consejo}`;
+
+  // Tips
+  document.getElementById('r-tips').innerHTML=`<strong>${tr.tipsTitle}</strong><br><br>${tr.tips.split('\n').join('<br>')}`;
+
+  // Asimetría
+  const asymEl=document.getElementById('r-asym');
+  if(qa.q3==='mucho'){asymEl.style.display='block';asymEl.textContent=tr.asymNote;}
+  else asymEl.style.display='none';
+
+  // Reinit btn
+  document.getElementById('reiniciar').textContent=tr.reinit;
+
+  // Silueta dinámica: perfil lateral (Q1+Q2) + vista frontal (Q3+Q4)
+  asymFlipped=false;
+  const silEl=document.getElementById('r-silueta');
+  silEl.style.display='block';
+  document.getElementById('r-silueta-label').textContent=tr.siluetaLabel||'Tu silueta aproximada';
+  const flipBtn=qa.q3!=='mismo'
+    ?`<button id="r-flip-btn" style="background:none;border:1px solid #FFB6C1;
+        border-radius:20px;padding:3px 10px;font-size:11px;color:#FF69B4;cursor:pointer;
+        margin-top:6px;font-family:inherit">⇄ ${tr.flipLabel||'invertir lado mayor'}</button>`
+    :'';
+  document.getElementById('r-silueta-svg').innerHTML=
+    `<div style="display:flex;justify-content:center;align-items:flex-start;gap:14px">
+       <div style="text-align:center">
+         ${buildResultSilhouette(qa)}
+         <div style="font-size:9px;color:#ccc;margin-top:2px;font-family:system-ui">perfil lateral</div>
+       </div>
+       <div style="text-align:center">
+         <div id="r-front-wrap">${buildResultFrontView(qa,false)}</div>
+         <div style="font-size:9px;color:#ccc;margin-top:2px;font-family:system-ui">vista frontal</div>
+         ${flipBtn}
+       </div>
+     </div>`;
+  // Attach flip button listener (no inline onclick — CSP safe)
+  const flipBtnEl=document.getElementById('r-flip-btn');
+  if(flipBtnEl) flipBtnEl.addEventListener('click', refreshFrontView);
+  document.getElementById('r-silueta-disc').textContent=tr.siluetaDisc||'Reconstrucción aproximada · basada en tus respuestas';
+
+  // Guardar localStorage
+  const perfil={fecha:new Date().toISOString(),talla,formaKey,tipoKey,contCm,pechCm,paisCod,lang:langKey};
+  localStorage.setItem('braFitPerfil',JSON.stringify(perfil));
+  toast(tr.perfilSaved(talla));
+
+  showOnly('s4');
+}
+
+function refreshFrontView(){
+  asymFlipped=!asymFlipped;
+  const wrap=document.getElementById('r-front-wrap');
+  if(wrap) wrap.innerHTML=buildResultFrontView(qa,asymFlipped);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// VALIDACIÓN
+// ═══════════════════════════════════════════════════════════════
+function validarCont(){
+  let v=parseFloat(document.getElementById('contIn').value);
+  const w=document.getElementById('contW'),ok=document.getElementById('contOK');
+  if(isNaN(v)||v<=0){w.textContent='';w.style.display='none';ok.style.display='none';return false;}
+  let vcm=unidad==='in'?v*2.54:v;
+  if(vcm<55||vcm>130){w.textContent=tr.s1err;w.style.display='block';ok.style.display='none';return false;}
+  w.style.display='none';ok.style.display='none';return true;
+}
+function validarPech(){
+  let c=parseFloat(document.getElementById('contIn').value);
+  let p=parseFloat(document.getElementById('pechIn').value);
+  const w=document.getElementById('pechW'),ok=document.getElementById('pechOK');
+  if(isNaN(p)||p<=0){w.textContent='';w.style.display='none';ok.style.display='none';return false;}
+  let pcm=unidad==='in'?p*2.54:p;
+  let ccm=unidad==='in'?c*2.54:c;
+  if(pcm<=ccm){w.textContent=tr.s2err;w.style.display='block';ok.style.display='none';return false;}
+  const diff=(pcm-ccm).toFixed(0);
+  w.style.display='none';
+  ok.textContent=tr.s2ok(diff);ok.style.display='block';
+  return true;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// UNIT TOGGLE
+// ═══════════════════════════════════════════════════════════════
+document.querySelectorAll('.unit-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    if(btn.dataset.unit===unidad)return;
+    const newU=btn.dataset.unit;
+    const contEl=document.getElementById('contIn');
+    const v=parseFloat(contEl.value);
+    if(!isNaN(v)){
+      contEl.value=newU==='in'?(v/2.54).toFixed(1):(v*2.54).toFixed(0);
+    }
+    const pechEl=document.getElementById('pechIn');
+    const vp=parseFloat(pechEl.value);
+    if(!isNaN(vp)){
+      pechEl.value=newU==='in'?(vp/2.54).toFixed(1):(vp*2.54).toFixed(0);
+    }
+    unidad=newU;
+    document.querySelectorAll('.unit-btn').forEach(b=>b.classList.toggle('active',b.dataset.unit===unidad));
+    applyS1Lang();applyS2Lang();
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════
+// EVENTOS
+// ═══════════════════════════════════════════════════════════════
+// S0
+document.getElementById('s0btn').addEventListener('click',()=>{
+  if(!paisCod)return;
+  applyS1Lang();applyS2Lang();
+  showOnly('s1');
+});
+
+// S1
+document.getElementById('s1back').addEventListener('click',()=>showOnly('s0'));
+document.getElementById('s1next').addEventListener('click',()=>{
+  if(!validarCont())return;
+  let v=parseFloat(document.getElementById('contIn').value);
+  contCm=unidad==='in'?v*2.54:v;
+  showOnly('s2');
+});
+document.getElementById('contIn').addEventListener('input',validarCont);
+
+// S2
+document.getElementById('s2back').addEventListener('click',()=>showOnly('s1'));
+document.getElementById('s2next').addEventListener('click',()=>{
+  if(!validarPech())return;
+  let v=parseFloat(document.getElementById('pechIn').value);
+  pechCm=unidad==='in'?v*2.54:v;
+  qIdx=0;qa={q1:null,q2:null,q3:null,q4:null};
+  renderPregunta();
+  showOnly('s3');
+});
+document.getElementById('pechIn').addEventListener('input',validarPech);
+
+// S3
+document.getElementById('s3back').addEventListener('click',()=>{
+  if(qIdx>0){qIdx--;renderPregunta();}
+  else showOnly('s2');
+});
+
+// Accordion
+document.getElementById('r-accordion').addEventListener('click',function(){
+  this.classList.toggle('open');
+});
+
+// Feedback
+document.getElementById('fb-si').addEventListener('click',()=>{
+  guardarFb(true);toast(tr.fbGracias);
+});
+document.getElementById('fb-no').addEventListener('click',()=>{
+  guardarFb(false);toast(tr.fbGracias);
+});
+function guardarFb(util){
+  const fbs=JSON.parse(localStorage.getItem('braFitFeedbacks')||'[]');
+  fbs.push({fecha:new Date().toISOString(),util,paisCod,langKey});
+  localStorage.setItem('braFitFeedbacks',JSON.stringify(fbs));
+}
+
+// Reiniciar
+document.getElementById('reiniciar').addEventListener('click',()=>{
+  paisCod=null;langKey='es';tr=T.es;
+  contCm=0;pechCm=0;unidad='cm';
+  qa={q1:null,q2:null,q3:null,q4:null};qIdx=0;
+  regionActiva=null;asymFlipped=false;
+  document.getElementById('contIn').value='';
+  document.getElementById('pechIn').value='';
+  document.getElementById('r-silueta').style.display='none';
+  document.querySelectorAll('.unit-btn').forEach(b=>b.classList.toggle('active',b.dataset.unit==='cm'));
+  buildRegionSelector();applyS0Lang();
+  const notaEl=document.getElementById('notaPais');notaEl.style.display='none';
+  showOnly('s0');
+});
+
+// ═══════════════════════════════════════════════════════════════
+// PERFIL GUARDADO
+// ═══════════════════════════════════════════════════════════════
+(function cargarPerfil(){
+  const saved=localStorage.getItem('braFitPerfil');
+  if(!saved)return;
+  const p=JSON.parse(saved);
+  const bar=document.getElementById('perfilBar');
+  const lang=T[p.lang]||T.es;
+  bar.style.display='block';
+  bar.innerHTML=`📁 ${lang.perfilLoaded?lang.perfilLoaded(p.talla):'Perfil: '+p.talla} 
+    · ${new Date(p.fecha).toLocaleDateString()} 
+    &nbsp; <button id="usarPerfilBtn">${lang.reinit?'→ Usar':'→'}</button>`;
+  document.getElementById('usarPerfilBtn').addEventListener('click',()=>{
+    paisCod=p.paisCod;
+    langKey=p.lang;tr=T[langKey]||T.es;
+    contCm=p.contCm;pechCm=p.pechCm;
+    regionActiva=null;
+    buildRegionSelector();applyS0Lang();
+    mostrarResultado();
+  });
+})();
+
+// ═══════════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════════
+buildRegionSelector();
+applyS0Lang();
+showOnly('s0');
+
+// PWA Service Worker
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('data:application/javascript,'+encodeURIComponent(
+    `self.addEventListener('fetch',e=>e.respondWith(fetch(e.request).catch(()=>caches.match(e.request))));`
+  )).catch(()=>{});
+}
+</script>
+</body>
+</html>
